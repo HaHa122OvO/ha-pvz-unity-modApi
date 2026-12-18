@@ -5,7 +5,8 @@
       "identifier": "core:nut",
       "textures": {
         "default": "textures/nut0.png",
-        "card": "textures/WallNutSlot.png"
+        "card": "textures/WallNutSlot.png",
+        "portrait": "textures/seed_cached_3.png#24,21,75,75"
       },
       "animations": {
         "idle": "animation.core.nut.idle",

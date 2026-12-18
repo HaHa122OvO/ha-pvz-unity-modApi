@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """服务端关卡规则与操作校验"""
-from sdk import ReadJson, TICK_SECONDS
+import pvz.servernet
+from sdk import TICK_SECONDS
+import pvz.serverlevel
 import mod.server.extraServerApi as serverApi
 from .battle import Battle
 
@@ -28,9 +30,7 @@ class Game(ServerSystem):
         self.ListenForEvent("core", "display", "GardenActionEvent", self, self.OnAction)
         self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
                             "GameStateSyncEvent", self, self.Sync)
-        day = self.config.GetDay()
-        root = self.folder / "behavior_pack"
-        self.level = ReadJson(root / "day.json")[day - 1] if day else ReadJson(root / "morning.json")
+        self.level = pvz.serverlevel.GetLevelConfig()
 
     def Start(self):
         """
@@ -49,6 +49,7 @@ class Game(ServerSystem):
         :rtype: None
         """
         self.world = Battle(self.level, self.PlaySound)
+        pvz.serverlevel.StartLevel()
         self.config.LevelReady(first)
         self.Sync()
 
@@ -78,7 +79,7 @@ class Game(ServerSystem):
         if key == 3:
             self.resume_status = w.status
             w.status = "paused"
-            self.PlaySound("buttonClick")
+            self.PlaySound("pause")
             return
         if key == 6:
             w.speed = 3 - w.speed
@@ -92,6 +93,7 @@ class Game(ServerSystem):
                 if (x - drop.x)**2 + (y - drop.y)**2 < 34**2:
                     self.config.AddSun(drop.amount)
                     w.drops.remove(drop)
+                    self.BroadcastToAllClient("GardenSunCollectedEvent", {"x": drop.x, "y": drop.y})
                     self.PlaySound("sunCollected")
                     return
         if w.Mirror(w.runtime.Board(key, x, y, w.time)):
@@ -144,14 +146,13 @@ class Game(ServerSystem):
         for u in w.entities.values():
             item = dict(name=u.name, id=u.id, kind=u.kind, row=u.row, col=u.col, x=u.x,
                         y=getattr(u, "y", 128 + 99*u.row), frozen=getattr(u, "frozen", None),
-                        age=u.age, slow=getattr(u, "slow", 0), jump=getattr(u, "jump", 0),
-                        attack=u.attack, flash=u.flash, max_hp=u.max_hp,
+                        age=u.age, jump=getattr(u, "jump", 0),
+                        attack=u.attack, bite=getattr(u, "bite", -1), flash=u.flash, max_hp=u.max_hp,
                         hp=u.components.get("ha:health", {}).get("value", 0))
             if hasattr(u, "landing"):
                 item["landing"] = u.landing
             units.append(item)
-        self.BroadcastToAllClient("GardenStateEvent", dict(
+        pvz.servernet.SyncBattle(dict(
             status=w.status, time=w.time, level=self.level["name"], speed=w.speed,
-            wave=w.wave + 1, waves=w.wave_count, count=w.spawned, total=w.total,
             sun=self.config.GetSun(),
             units=units, effects=w.effects, drops=[vars(drop) for drop in w.drops]))

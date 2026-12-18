@@ -1,0 +1,141 @@
+{
+  "namespace": "ha",
+  "options": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "yard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/selector_main_background.jpg"
+        }
+      },
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "162036ab"
+        }
+      },
+      {
+        "dialog": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            547,
+            304
+          ],
+          "size": [
+            635,
+            562
+          ],
+          "texture": "textures/dialog.png"
+        }
+      },
+      {
+        "heading": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            196
+          ],
+          "size": [
+            530,
+            48.0
+          ],
+          "text": "声音选项",
+          "font_size": 32,
+          "color": "ffe267ff"
+        }
+      },
+      {
+        "music@ha.button": {
+          "offset": [
+            533,
+            266
+          ],
+          "size": [
+            254,
+            62
+          ],
+          "$caption": "#music",
+          "font_size": 22,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.music",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "effects@ha.button": {
+          "offset": [
+            533,
+            339
+          ],
+          "size": [
+            254,
+            62
+          ],
+          "$caption": "#effects",
+          "font_size": 22,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.effects",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            533,
+            441
+          ],
+          "size": [
+            184,
+            62
+          ],
+          "$caption": "返回",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

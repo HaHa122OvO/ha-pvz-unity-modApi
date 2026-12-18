@@ -9,11 +9,18 @@ using Newtonsoft.Json.Linq;
 internal static partial class GardenEntities
 {
     static string coreFolder;
+
+    /// <summary>
+    /// 已加载关卡的通关与植物解锁进度
+    /// </summary>
     internal static GardenProgress Progress { get; private set; }
     static readonly Dictionary<string, string> translations = new Dictionary<string, string>(StringComparer.Ordinal);
 
     // 只切分第一个等号，保留译文中的空格、等号和单个 #
-    /// <summary>按语言文件规则读取中文键值，后加载的模组可覆盖已登记译文</summary>
+    /// <summary>
+    /// 按语言文件规则读取中文键值，后加载的模组可覆盖已登记译文
+    /// </summary>
+    /// <param name="rp">资源包根目录</param>
     static void LoadTexts(string rp)
     {
         string file = Path.Combine(rp, "texts", "zh_CN.lang");
@@ -33,15 +40,35 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>按语言键查询当前译文，找不到时返回调用方提供的后备文本</summary>
+    /// <summary>
+    /// 按语言键查询当前译文，找不到时返回调用方提供的后备文本
+    /// </summary>
+    /// <param name="key">语言文件中的翻译键</param>
+    /// <param name="fallback">缺少译文时使用的文本</param>
+    /// <returns>当前译文或后备文本</returns>
     internal static string Translate(string key, string fallback)
         => translations.TryGetValue(key, out var text) ? text : fallback;
-    /// <summary>读取实体中文名称，缺失时使用完整标识符</summary>
+
+    /// <summary>
+    /// 读取实体中文名称，缺失时使用完整标识符
+    /// </summary>
+    /// <param name="id">实体类型标识符</param>
+    /// <returns>本地化名称，缺少译文时返回标识符</returns>
     internal static string DisplayName(string id) => Translate("entity." + id + ".name", id);
-    /// <summary>判断该植物是否需要在卡面上额外绘制名称</summary>
+
+    /// <summary>
+    /// 判断该植物是否需要在卡面上额外绘制名称
+    /// </summary>
+    /// <param name="id">植物标识符</param>
+    /// <returns>卡面是否需要补绘名称</returns>
     internal static bool CardLabel(string id) => clientDefinitions[id]["card_label"]?.Type == JTokenType.Boolean
         && (bool)clientDefinitions[id]["card_label"];
-    /// <summary>读取图鉴简介，缺失时返回空字符串</summary>
+
+    /// <summary>
+    /// 读取图鉴简介，缺失时返回空字符串
+    /// </summary>
+    /// <param name="id">实体类型标识符</param>
+    /// <returns>本地化简介，缺少译文时返回空字符串</returns>
     internal static string Description(string id) => Translate("entity." + id + ".description", "");
     static readonly JArray mods = new JArray();
     static readonly JArray cards = new JArray();
@@ -50,7 +77,11 @@ internal static partial class GardenEntities
     static readonly Dictionary<string, JObject> clientDefinitions = new Dictionary<string, JObject>();
     static readonly Dictionary<int, string> identifiers = new Dictionary<int, string>();
 
-    /// <summary>加载内置包和已安装模组，附加包出错时恢复内置配置</summary>
+    /// <summary>
+    /// 加载内置包和已安装模组，附加包出错时恢复内置配置
+    /// </summary>
+    /// <param name="packs">内置模组所在目录</param>
+    /// <param name="extras">用户安装的模组所在目录</param>
     internal static void Prepare(string packs, string extras)
     {
         coreFolder = Path.GetFullPath(Path.Combine(packs, "core"));
@@ -70,7 +101,9 @@ internal static partial class GardenEntities
         Progress.Save();
     }
 
-    /// <summary>清除上次加载的资源、实体、脚本入口和本地化索引</summary>
+    /// <summary>
+    /// 清除上次加载的资源、实体、脚本入口和本地化索引
+    /// </summary>
     static void ClearPacks()
     {
         Progress = null;
@@ -78,6 +111,7 @@ internal static partial class GardenEntities
         variables.Clear();
         defaults.Clear();
         GardenSqlite.CloseAll();
+        effects.Clear();
         mods.Clear();
         cards.Clear();
         bindings.Clear();
@@ -86,7 +120,10 @@ internal static partial class GardenEntities
         identifiers.Clear();
     }
 
-    /// <summary>按顺序解析模组清单、显示资源和实体，交叉校验后初始化进度</summary>
+    /// <summary>
+    /// 按顺序解析模组清单、显示资源和实体，交叉校验后初始化进度
+    /// </summary>
+    /// <param name="folders">按加载顺序排列的模组根目录</param>
     static void LoadPacks(IList<string> folders)
     {
         Clear();
@@ -105,6 +142,7 @@ internal static partial class GardenEntities
             string rp = Path.Combine(folder, "resource_pack");
             progress.AddPack(manifest, bp);
             LoadTexts(rp);
+            LoadEffects(bp);
             var entries = new JArray();
             if (Directory.Exists(bp))
             {
@@ -155,24 +193,9 @@ internal static partial class GardenEntities
         ResetBoard();
     }
 
-    // 与 Native/Garden.c 的只读查询对应，返回值跨语言复制，不共享可变对象
-    /// <summary>按原生查询编号返回配置快照、类型信息或伤害结算结果</summary>
-    static JToken QueryCatalog(int operation, string name)
-    {
-        switch (operation)
-        {
-            case 1: return mods;
-            case 2: return GetPythonBehaviors(name);
-            case 3: return GardenRun.Day > 0 ? new JArray(deck) : cards;
-            case 4: return definitionsByName.TryGetValue(name, out var def) ? (JToken)def : JValue.CreateNull();
-            case 5: return clientDefinitions.TryGetValue(name, out var view) ? (JToken)view : JValue.CreateNull();
-            case 6: return bindings;
-            case 7: return byName[name].Id;
-            case 8: return identifiers[int.Parse(name)];
-            case 9: return types.Count;
-            case 10: LoadPacks(new [] { coreFolder }); return mods;
-            case 11: return Hurt(JObject.Parse(name));
-            default: throw new ArgumentOutOfRangeException(nameof(operation));
-        }
-    }
+    /// <summary>
+    /// 读取本局卡组或调试关的完整植物目录
+    /// </summary>
+    /// <returns>按卡槽排列的植物标识符列表</returns>
+    static JArray GetCardList() => GardenRun.Day > 0 ? new JArray(deck) : cards;
 }

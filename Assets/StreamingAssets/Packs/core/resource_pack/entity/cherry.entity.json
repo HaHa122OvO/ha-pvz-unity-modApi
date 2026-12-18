@@ -5,7 +5,8 @@
       "identifier": "core:cherry",
       "textures": {
         "default": "textures/Cached.png#264,226,65,51",
-        "card": "textures/SeedAtlas.png#164,2,78,50"
+        "card": "textures/SeedAtlas.png#164,2,78,50",
+        "portrait": "textures/seed_cached_2.png#21,15,80,80"
       },
       "animations": {}
     }

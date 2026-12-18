@@ -1,0 +1,173 @@
+{
+  "namespace": "ha",
+  "trust": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "yard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/selector_main_background.jpg"
+        }
+      },
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "162036ab"
+        }
+      },
+      {
+        "dialog": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            547,
+            304
+          ],
+          "size": [
+            635,
+            562
+          ],
+          "texture": "textures/dialog.png"
+        }
+      },
+      {
+        "heading": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            196
+          ],
+          "size": [
+            530,
+            48.0
+          ],
+          "text": "载入本地模组",
+          "font_size": 32,
+          "color": "ffe267ff"
+        }
+      },
+      {
+        "name": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            247
+          ],
+          "size": [
+            530,
+            28.5
+          ],
+          "text": "#zip",
+          "font_size": 19,
+          "color": "fff5ceff"
+        }
+      },
+      {
+        "warning": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            298
+          ],
+          "size": [
+            530,
+            30.0
+          ],
+          "text": "模组可以运行 Python 脚本并读写本机文件",
+          "font_size": 20,
+          "color": "fff5ceff"
+        }
+      },
+      {
+        "trust": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            345
+          ],
+          "size": [
+            530,
+            31.5
+          ],
+          "text": "请只安装你信任的文件",
+          "font_size": 21,
+          "color": "ffe184ff"
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            416,
+            441
+          ],
+          "size": [
+            177,
+            62
+          ],
+          "$caption": "取消",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "confirm@ha.button": {
+          "offset": [
+            642,
+            441
+          ],
+          "size": [
+            219,
+            62
+          ],
+          "$caption": "信任并载入",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.confirm",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

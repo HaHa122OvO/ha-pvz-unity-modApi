@@ -9,7 +9,9 @@
       "ha:projectile": {
         "speed": 320,
         "damage": 35,
-        "slow": 4
+        "effect": "ha:frost",
+        "effect_amplifier": 0,
+        "effect_duration": 4
       }
     }
   }

@@ -90,7 +90,7 @@ For ZIP import the manifest must be at the root or in the only top-level directo
 
 C# loads manifests, indexes resources and validates entity components. The native bridge embeds CPython and calls `Scripts/boot.py`. The entry class registers systems using `Mod.InitServer` or `Mod.InitClient`. Derive each class from its side's system class, call the parent constructor and release callbacks in `Destroy`. Use `UnListenAllEvents()` to remove listeners owned by the system.
 
-The client runs on Unity's main thread. The local server runs on a worker thread. They share a process and an interpreter. Importing the opposite side's SDK raises `ModuleNotFoundError`. This check helps catch mistakes and cannot isolate untrusted code. Use client callbacks for input, audio and drawing, and server callbacks for game state.
+Unity renders in the client process. GardenServer simulates combat in a separate process. Each owns its CPython interpreter, GIL, modules and C# entity table. Input and mod messages cross loopback TCP. The client renders TCP snapshots of units, cooldowns, the deck, occupied cells, sun and rewards with local assets. Each interpreter receives only shared scripts and its side of the SDK and packs. Put scripts under `scripts/server` and `scripts/client`. Import the appropriate API inside each registration hook. Opposite-side modules are absent from the import path. Both processes still have local file access, including SQLite. Only run trusted mods.
 
 Combat advances in 1/30 second steps. System updates stop during ready, pause and settlement. `EntityTickServerEvent` is separately limited to 20 Hz for registered types. Render events continue during pauses. Blocking the client with `time.sleep` stalls Unity. Blocking the server delays simulation. Use a timer on the correct side instead.
 
@@ -100,7 +100,7 @@ game = serverApi.GetEngineCompFactory().CreateGame(serverApi.GetLevelId())
 timer = game.AddTimer(2.0, print, 'Two seconds elapsed')
 ```
 
-For example, look up an entity when it is added. A component binds the instance ID and delegates the operation to C# through `_unity`. Native callbacks can send cancellation flags or changed damage back before a synchronous operation finishes.
+For example, look up an entity when it is added. A component binds the instance ID and delegates the operation to C# through `pvz.entity.GetPos`. Native callbacks can send cancellation flags or changed damage back before a synchronous operation finishes.
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -123,6 +123,54 @@ cards = game.GetCardList()
 flower = game.GetEntityConfig('core:flower')
 goals = game.GetPythonBehaviors('core:flower')
 ```
+
+### Python module paths
+
+The client and server have separate component factories. The paths under `method in` in the [API index](PvZ-Interfaces.en.md) are importable on the indicated side. Use the factory to bind an instance to an entity. For example, inside a server callback with an entity ID available, verify the concrete type as follows.
+
+```python
+import mod.server.extraServerApi as serverApi
+from mod.server.component.effectCompServer import EffectComponentServer
+
+comp = serverApi.GetEngineCompFactory().CreateEffect(entityId)
+assert type(comp) is EffectComponentServer
+```
+
+| API | Server | Client |
+| --- | --- | --- |
+| `GetEngineCompFactory` | `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer` | `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient` |
+| `CreateEffect` | `mod.server.component.effectCompServer.EffectComponentServer` | `mod.client.component.effectCompClient.EffectComponentClient` |
+| `GetServerSystemCls / GetClientSystemCls` | `mod.server.system.serverSystem.ServerSystem` | `mod.client.system.clientSystem.ClientSystem` |
+| `GetCustomGoalCls` | `mod.server.gamePlay.AI.customGoal.CustomGoal` | `—` |
+| `GetNativeScreenManagerCls` | `—` | `mod.client.ui.NativeScreenManager.NativeScreenManager` |
+| `GetUIScreenProxyCls` | `—` | `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy` |
+| `GetEngineEnum` | `mod.common.engineEnum.EngineEnum` | `mod.common.engineEnum.EngineEnum` |
+
+### In-process data conversion
+
+`Native/Pvz.c` lends the argument tuple to `GardenValues.cs` for the duration of a synchronous call. It reads Python values directly into C# scalars and the existing `JValue`, `JArray` and `JObject` containers. The native layer builds independent Python results. Host calls, local events, UI commands and damage requests skip JSON text encoding. The TCP transport and configuration files retain their own serialization.
+
+Supported values include `None`, booleans, signed and unsigned 64-bit integers, finite doubles, strings with embedded nulls, lists, tuples and dictionaries with string keys. Arrays return as lists. Nesting is limited to 64 levels including the argument tuple. Invalid types raise `TypeError`, oversized integers raise `OverflowError`, and circular structures or nonfinite floats raise `ValueError`.
+
+### Native modules
+
+Before importing the SDK, `Scripts/boot.py` asks `GardenModApi.Bind()` to register the `pvz` package through `pvz_bind` in `Native/Pvz.c`. The C functions validate the engine thread and pass requests to C#. Mod authors can keep using the component factories. UI proxy getters return Python classes. Control operations go through `pvz.clientui.Screen`.
+
+| Process | Modules |
+| --- | --- |
+| Server | `pvz.serverlevel`, `pvz.serverentity`, `pvz.servernet` |
+| Client | `pvz.clientlevel`, `pvz.clientui`, `pvz.clientnet` |
+| Both | `pvz.engine`, `pvz.entity`, `pvz.net`, `pvz.storage` |
+
+```python
+# Inside a server system callback
+import pvz.serverlevel as level
+print(level.GetPvZVersion())
+print(level.GetWaveState())
+print(level.GetModConfigJson("monster/walker"))
+```
+
+The other process's modules are absent. Importing them raises `ModuleNotFoundError`. Mods retain local script privileges. The level modules resolve `modconfigs` in the active behavior pack on the server and resource pack on the client. C# validates the path and reads the file.
 
 ## Configuration and saves
 
@@ -249,6 +297,8 @@ Add the card to `manifest.json`. Match the identifier in both definitions and pr
 }
 ```
 
+Optionally add `"portrait": "textures/sprout.png"` to the client entity’s `textures`. The chooser, plant almanac, greenhouse and battle tray use this portrait. Seed packets display the cost from `ha:plant.cost`. Keep `card` for views that use the complete card. A zombie portrait appears in the almanac grid only. The detail pane still renders the entity. Without a portrait, plants use their default texture, the battle tray supports standalone cards, and the zombie grid uses miniature entities.
+
 Use `resource_pack/texts/zh_CN.lang` for names and descriptions. The current lookup API reads this file on either side. Keep identifiers unchanged when editing text.
 
 ```text
@@ -273,7 +323,7 @@ tip = GetChinese('level.day.1.tip')
 | `ha:health` | Positive initial `value` for plants and enemies |
 | `ha:shooter` | `interval`, `projectile` type and `direction`. Optional `burst` ranges from 1 to 8 and defaults to 1 |
 | `ha:walker` | `speed` per second, `dps` in half-second bites. Enable `vault` to jump the first plant |
-| `ha:projectile` | `speed` and `damage`. Optional `slow` halves speed for the specified seconds |
+| `ha:projectile` | `speed` and `damage`. Set `effect`, `effect_amplifier` and `effect_duration` together to apply an [effect](#effect-configuration) on hit |
 | `ha:blast` | `delay`, `damage`, horizontal `radius` and adjacent `rows` on each side. Enable `trigger` to wait for an enemy |
 | `ha:chomp` | `range` and `digest` in seconds. Uses normal damage events |
 | `ha:ignite` | `projectile` type to substitute when a shot crosses this plant |
@@ -400,6 +450,12 @@ The scheduler checks `CanUse` and `CanContinueToUse`. `Start` runs once per acti
 
 ## Native UI proxies
 
+The core resource pack lists its UI files in `ui/_ui_defs.json`. The menu scene loads `ha.home`, `ha.seeds`, `ha.book`, `ha.plants` and `ha.zombies` before Python starts. The battle HUD and pause panel share `ha.main`, which supports the proxy below.
+
+This project supports a subset of Bedrock JSON UI. Each item in `controls` uses the control name as its key. For example, `back@ha.button` inherits the button in `common.json` and supplies its title through `$caption`. The layout uses a 1067 × 600 canvas. The offset runs from the parent anchor (`anchor_from`) to the child anchor (`anchor_to`). Use `uv` and `uv_size` to crop a texture in pixels from the top left. The first button mapping selects a C# action through `to_button_id`. Screen music (`$music`) and click sounds (`sound_name`) reference clip names under `Assets/Resources/Garden`. See `seeds.json` for a grid and custom enemy preview. Select up to five cards and remove a card to replace it when the tray is full.
+
+The `hit_polygon` points in `home.json` are relative to the button center. The same polygon controls pointer hits and the hover outline. The plant grid in `plants.json` lists preferred identifiers in `item_order`, followed by all remaining registered cards. Add an optional `entity.<identifier>.guide` line to the language file for extra almanac text. Seed tooltips only display the short description.
+
 Register a proxy before its screen opens. Use `OnCreate` to look up controls, `OnTick` for per-frame changes and `OnDestroy` to release references. A proxy can change labels, textures, visibility, position and hit areas.
 
 ```python
@@ -414,7 +470,19 @@ class GardenProxy(clientApi.GetUIScreenProxyCls()):
         node.GetBaseUIControl('/pause').SetPosition((1010, 36))
 ```
 
+## Zen garden and battle visuals
+
+The watering can opens `ha.zen`. The 32 shelf positions in `ui/zen.json` use the 1067 × 600 logical UI canvas, measured at each shelf center. Select an unlocked plant with the arrows, then place, move, swap, water or put away pots. The first visit previews unlocked plants. Edits persist in the local SQLite entry `Garden.Greenhouse`. Water drops last five minutes. Gardening has no effect on battle currency or rewards.
+
+Menu audio settings last for the current run. Seed selection displays eight columns by six rows. Up to five of the ten tray slots are active. Opening the guide preserves the current selection.
+
+The server credits sun and sends the built-in system message `GardenSunCollectedEvent`. The client animates a 0.42-second flight towards the HUD. Movement speed uses logical pixels per second with 80 pixels per column. The client samples the layers in `zombie_eat.json` using the server's chewing time. The server applies damage independently of rendering.
+
 ## Levels and rewards
+
+`GardenOutcome.cs` reads `waves` from `day.json` or `morning.json`. Each entry is `[seconds from start, row, enemy identifier, optional x]`. The default x is 1010. Short names use the `core:` namespace. Times must be nondecreasing across the level. Entries at the same time follow file order. C# processes zero-time entries after planting and advances at 30 ticks per game second while playing. Restart resets the schedule.
+
+Cancelling `ServerSpawnMobEvent` consumes the entry. For accepted spawns, the server attaches Python behaviors before `AddEntityServerEvent` and sends updates over TCP. `pvz.serverlevel.GetWaveState()` returns `wave`, `waves`, `count` (entries processed) and `total`. The host supplies these fields in every battle snapshot. `GetLevelConfig()`, `StartLevel()` and `ClearPendingWaves()` are internal level and test operations.
 
 The main menu selects a level and deck. The debug scene exposes all cards and does not advance the campaign. Day definitions live in `Packs/core/behavior_pack/day.json` under StreamingAssets.
 
@@ -453,9 +521,70 @@ The server event `core:level_started` provides `args["world"]`. This object belo
 
 Area queries exclude the center actor. A rectangle needs increasing coordinates on both axes. Touching edges alone do not count as overlap. Client-only actors are queried separately. Text boards bound to the local player follow the pointer. Disable face-camera mode to apply rotation.
 
+## LAN co-op planting
+
+1. Enter a battle as host. Share the port and level ID shown at the bottom left. The ID is valid for this battle scene only
+2. Choose **加入对局** (Join battle) on the guest's main menu. Enter the port and level ID. Leave IP blank for LAN discovery or enter the host's IPv4 address if broadcasts are blocked
+3. Use matching game versions and mods. The handshake compares the mod, entity and effect catalogs. It does not compare all file contents or transfer scripts, assets or saves
+4. Pick a seed independently from the shared deck and click a cell. The host's battle process checks the game state, open rows, occupancy, shared sun and cooldowns. Only the first valid placement on a cell costs sun. The host controls global pause, shoveling, restarts and progression
+
+At startup the game listens on an OS-assigned IPv4 TCP port. Guests can join once a battle snapshot is available. UDP on the same port is for discovery only. Snapshots and planting requests travel over TCP. The plaintext level ID matches a session and does not authenticate a host. Use a trusted network and avoid public port forwarding.
+
+The host retains a separate private connection to the battle process. Guests can run scripts only on their own client. The guest connection does not forward console commands or arbitrary mod events. Opening the guest menu does not pause the host's battle.
+
+| Trigger | Server events in order | Player fields |
+| --- | --- | --- |
+| Guest ready | `AddServerPlayerEvent`, `ClientLoadAddonsFinishServerEvent` | `id`, `playerId` |
+| Planting | `PlantBeforeEvent`, `PlantAfterEvent` | `playerId` |
+| Disconnect | `PlayerIntendLeaveServerEvent`, `DelServerPlayerEvent` | `playerId`, `id` |
+
+`GetPlayerList()` includes the host (`local:1`) and current guests such as `guest:1`. Clients use `GetLocalPlayerId()` for their own ID and `GetLevelId()` for the current session. Reconnecting assigns a new guest ID.
+
+## In-battle Python console
+
+In any build, pause a battle and select `>_ 脚本`. Choose the client or server and click Run or press Ctrl + Enter. Escape returns to the pause screen. Confirm the risk warning before the first use in each battle scene.
+
+- Use `clientApi` on the client and `serverApi` on the server. Both expose `levelId` and `CompFactory`. Single expressions display their value. Use `print` for multi-line statements
+- Drafts, variables and the latest output are separate for each side until the session ends. Clearing output keeps variables. Output includes stdout, stderr, logs and Python tracebacks
+- Client code stays in Unity. Server code uses the existing authenticated local TCP connection to the battle process. Run trusted code only. Scripts have local process privileges and changes to saves or entities are not rolled back
+- Input and regular output are each limited to 8192 characters. A Python trace hook attempts to interrupt loops after three seconds. Blocking native calls cannot be interrupted, so avoid `time.sleep` and interactive input
+
 ## Troubleshooting
 
 - Look for `Local Python mods`, `Loaded garden pack` and `Garden ready` in the Unity Console. Python stdout and logging reach Unity. Use `logging.exception` inside exception handlers.
 - `Mod load failed, returning to core pack` means external packs failed startup. Check the traceback and restart after editing. Unhandled callback errors can stop the game loop.
 - Scripts have no hot reload or dependency resolver. Some plant effects use built-in IDs. Enemies share a layered rig, so a default texture alone cannot replace the complete rig.
 - Run the Windows regression suite or Android static checks in the [runtime guide](../Native/Runtime.en.md).
+
+## Effect configuration
+
+Define each effect in a JSON file under `behavior_pack/effects/`. Effects load before projectile references. Duplicate IDs and unknown effect references fail pack validation.
+
+```json
+{
+  "format_version": "1.0.0",
+  "garden:effect": {
+    "identifier": "ha:frost",
+    "color": [131, 223, 255],
+    "speed_multiplier": 0.5,
+    "particles": 6,
+    "instant_damage": 0
+  }
+}
+```
+
+RGB channels range from 0 to 255 and multiply when combined. The particle count is 0 to 32. Movement, attack and ability clocks scale by `speed_multiplier` raised to `amplifier + 1`, capped at 16. Duration uses battle seconds and pauses with combat. A duration of zero applies `instant_damage × (amplifier + 1)` through normal damage handling without creating a timed effect.
+
+Frost projectiles slow a target for four seconds. Cancelling the hit prevents both damage and the effect. Cancelling [WillAddEffectServerEvent](PvZ-Events.en.md#willaddeffectserverevent) only prevents the effect. See [CreateEffect](PvZ-Interfaces.en.md#createeffect).
+
+```json
+{
+  "ha:projectile": {
+    "speed": 320,
+    "damage": 35,
+    "effect": "ha:frost",
+    "effect_amplifier": 0,
+    "effect_duration": 4
+  }
+}
+```

@@ -44,11 +44,11 @@ def Check(system, display):
     assert tags.RemoveEntityTag("近战") and not tags.EntityHasTag("近战")
     assert game.GetEntityDamage(uid) == 72
     events = sf.CreateEntityEvent(uid)
-    assert events.AddActorComponent("ha:attack", '{"damage":99}')
+    assert events.AddActorComponent("ha:attack", {"damage":99})
     assert game.GetEntityDamage(uid,plant) == 99 and events.GetComponents()["ha:attack"]["damage"] == 99
     other = world.Create("core:walker", 0, 700)
     assert game.GetEntityDamage(other.id) == 72
-    assert not events.AddActorComponent("ha:walker", '{"speed":-1}')
+    assert not events.AddActorComponent("ha:walker", {"speed":-1})
     assert events.RemoveActorComponent("ha:attack") and game.GetEntityDamage(uid)==72
     ai = sf.CreateControlAi(uid)
     assert ai.SetBlockControlAi(False,True) and not ai.GetBlockControlAi()

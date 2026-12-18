@@ -5,7 +5,8 @@
       "identifier": "core:flower",
       "textures": {
         "default": "textures/flower0.png",
-        "card": "textures/SunFlowerSlot.png"
+        "card": "textures/SunFlowerSlot.png",
+        "portrait": "textures/seed_cached_1.png#22,24,75,75"
       },
       "animations": {
         "idle": "animation.core.flower.idle"

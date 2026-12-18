@@ -1,0 +1,374 @@
+{
+  "namespace": "ha",
+  "seeds": {
+    "type": "screen",
+    "$music": "chooseyourseeds",
+    "controls": [
+      {
+        "lawn": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            367,
+            300
+          ],
+          "size": [
+            1400,
+            600
+          ],
+          "texture": "textures/Background_Day.jpg",
+          "color": "e4e8deff"
+        }
+      },
+      {
+        "enemies": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            850,
+            310
+          ],
+          "size": [
+            355,
+            460
+          ],
+          "renderer": "parade",
+          "points": [
+            [
+              783,
+              202
+            ],
+            [
+              810,
+              292
+            ],
+            [
+              866,
+              359
+            ],
+            [
+              987,
+              316
+            ],
+            [
+              778,
+              458
+            ],
+            [
+              926,
+              490
+            ]
+          ],
+          "scale": 0.81
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            1002,
+            30
+          ],
+          "size": [
+            116,
+            48
+          ],
+          "$caption": "菜单",
+          "font_size": 17,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "level": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            871,
+            558
+          ],
+          "size": [
+            530,
+            31.5
+          ],
+          "text": "#level",
+          "font_size": 21,
+          "color": "ffe378ff"
+        }
+      },
+      {
+        "bank": {
+          "type": "panel",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            156,
+            2
+          ],
+          "size": [
+            546,
+            79
+          ],
+          "controls": [
+            {
+              "holder": {
+                "type": "image",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  273,
+                  39.5
+                ],
+                "size": [
+                  546,
+                  79
+                ],
+                "texture": "textures/MainPanel.png"
+              }
+            },
+            {
+              "sun": {
+                "type": "label",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  47,
+                  63
+                ],
+                "size": [
+                  530,
+                  24.0
+                ],
+                "text": "#sun",
+                "font_size": 16,
+                "color": "fff6ccff"
+              }
+            },
+            {
+              "selected": {
+                "type": "grid",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  314,
+                  39
+                ],
+                "size": [
+                  449,
+                  73
+                ],
+                "grid_dimensions": [
+                  10,
+                  1
+                ],
+                "collection_name": "bank"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "chooser": {
+          "type": "panel",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            192,
+            95
+          ],
+          "size": [
+            432,
+            474
+          ],
+          "controls": [
+            {
+              "frame": {
+                "type": "image",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  216,
+                  237
+                ],
+                "size": [
+                  432,
+                  474
+                ],
+                "texture": "textures/SeedChooser_Background.png"
+              }
+            },
+            {
+              "prompt": {
+                "type": "label",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  216,
+                  18
+                ],
+                "size": [
+                  530,
+                  22.5
+                ],
+                "text": "#prompt",
+                "font_size": 15,
+                "color": "ffdc8bff"
+              }
+            },
+            {
+              "collection": {
+                "type": "grid",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  216,
+                  227
+                ],
+                "size": [
+                  400,
+                  387
+                ],
+                "grid_dimensions": [
+                  8,
+                  6
+                ],
+                "collection_name": "seeds"
+              }
+            },
+            {
+              "tip_bg": {
+                "type": "image",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  216,
+                  487
+                ],
+                "size": [
+                  500,
+                  25
+                ],
+                "color": "291306ba"
+              }
+            },
+            {
+              "tip": {
+                "type": "label",
+                "anchor_from": "top_left",
+                "anchor_to": "center",
+                "offset": [
+                  216,
+                  487
+                ],
+                "size": [
+                  530,
+                  24.0
+                ],
+                "text": "#tip",
+                "font_size": 16,
+                "color": "fff5ceff"
+              }
+            },
+            {
+              "book@ha.art_button": {
+                "offset": [
+                  60,
+                  444
+                ],
+                "size": [
+                  83,
+                  39
+                ],
+                "$caption": "图鉴",
+                "font_size": 16,
+                "sound_name": "paper",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "ha.book",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "texture": "textures/SeedChooser_Button.png",
+                "hover_texture": "textures/SeedChooser_Button_Glow.png"
+              }
+            },
+            {
+              "go@ha.art_button": {
+                "offset": [
+                  216,
+                  444
+                ],
+                "size": [
+                  159,
+                  39
+                ],
+                "$caption": "开始战斗",
+                "font_size": 16,
+                "sound_name": "graveButtonClick",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "ha.go",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "texture": "textures/SeedChooser_Button.png",
+                "hover_texture": "textures/SeedChooser_Button_Glow.png",
+                "disabled_texture": "textures/SeedChooser_Button_Disabled.png"
+              }
+            },
+            {
+              "clear@ha.art_button": {
+                "offset": [
+                  373,
+                  444
+                ],
+                "size": [
+                  83,
+                  39
+                ],
+                "$caption": "#clear",
+                "font_size": 16,
+                "sound_name": "buttonClick",
+                "button_mappings": [
+                  {
+                    "from_button_id": "button.menu_select",
+                    "to_button_id": "ha.clear",
+                    "mapping_type": "pressed"
+                  }
+                ],
+                "texture": "textures/SeedChooser_Button.png",
+                "hover_texture": "textures/SeedChooser_Button_Glow.png"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tooltip": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            819,
+            520
+          ],
+          "size": [
+            433,
+            105
+          ],
+          "renderer": "tooltip"
+        }
+      }
+    ]
+  }
+}

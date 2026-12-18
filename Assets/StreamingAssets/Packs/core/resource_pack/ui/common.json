@@ -1,0 +1,38 @@
+{
+  "namespace": "ha",
+  "button": {
+    "type": "button",
+    "anchor_from": "top_left",
+    "anchor_to": "center",
+    "text": "$caption",
+    "color": "fff5ceff",
+    "hover_color": "ffe27aff",
+    "texture": "textures/button_normal.png",
+    "hover_texture": "textures/button_highlighted.png"
+  },
+  "art_button": {
+    "type": "button",
+    "anchor_from": "top_left",
+    "anchor_to": "center",
+    "text": "$caption",
+    "color": "fff5ceff",
+    "hover_color": "ffe27aff"
+  },
+  "board": {
+    "type": "button",
+    "anchor_from": "top_left",
+    "anchor_to": "center",
+    "text": "$caption",
+    "color": "fff5ceff",
+    "hover_color": "ffe27aff",
+    "texture": "textures/MenuCN.png",
+    "uv": [
+      1244,
+      149
+    ],
+    "uv_size": [
+      307,
+      40
+    ]
+  }
+}

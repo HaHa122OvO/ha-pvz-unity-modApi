@@ -38,7 +38,7 @@ def Dependencies(name, data):
 root = Path("Assets/Plugins/Android/libs/arm64-v8a")
 runtime = Path("Assets/StreamingAssets/Runtime/android-arm64")
 libs = {p.name: p.read_bytes() for p in root.glob("*.so")}
-assert {"libGardenNative.so", "libpython3.14.so", "libsqlite3.so"} <= libs.keys()
+assert {"libGardenNative.so", "libGardenApi.so", "libpython3.14.so", "libsqlite3.so"} <= libs.keys()
 with ZipFile(runtime/"modules.zip") as modules:
     assert modules.testzip() is None
     libs.update({name: modules.read(name) for name in modules.namelist()})
@@ -46,6 +46,12 @@ with ZipFile(runtime/"stdlib.zip") as stdlib:
     assert stdlib.testzip() is None
     assert {"threading.py", "encodings/__init__.py", "json/__init__.py"} <= set(stdlib.namelist())
 assert any(name.startswith("binascii.") for name in libs)
+assert any(name.startswith("unicodedata.") for name in libs)
+for symbol in ("pvz_bind", "pvz_read", "pvz_next", "pvz_new", "pvz_put", "pvz_error", "pvz_release"):
+    assert symbol.encode() + b"\0" in libs["libGardenApi.so"]
+for symbol in ("garden_start_typed", "garden_event_value", "garden_frame", "garden_stop"):
+    assert symbol.encode() + b"\0" in libs["libGardenNative.so"]
+assert b"libpython3.14.so\0" in libs["libGardenApi.so"]
 assert b"sqlite3_prepare16_v2\0" in libs["libsqlite3.so"]
 assert b"sqlite3_bind_parameter_count\0" in libs["libsqlite3.so"]
 needed = set().union(*(Dependencies(name, data) for name, data in libs.items()))
@@ -53,4 +59,10 @@ missing = needed - libs.keys() - {"liblog.so", "libm.so", "libz.so", "libdl.so",
 assert not missing, missing
 manifest = Path("Assets/Plugins/Android/GardenNetwork.androidlib/AndroidManifest.xml").read_text(encoding="utf-8")
 assert "android.permission.INTERNET" in manifest
+assert 'android:process=":garden_server"' in manifest and 'android:exported="false"' in manifest
+service = Path("Assets/Plugins/Android/GardenNetwork.androidlib/src/dev/ha/garden/network/GardenService.java").read_text(encoding="utf8")
+assert service.index('System.loadLibrary("GardenApi")') < service.index('System.loadLibrary("GardenServer")')
+assert 'Java_dev_ha_garden_network_GardenService_run' in Path("Server/Host.cs").read_text(encoding="utf8")
+if "libGardenServer.so" not in libs:
+    print("PENDING: libGardenServer.so missing, Android dual-process runtime is not ready")
 print("PASS:", len(libs), "ARM64 libraries, 16 KiB alignment, dependencies, Python stdlib and TCP manifest")

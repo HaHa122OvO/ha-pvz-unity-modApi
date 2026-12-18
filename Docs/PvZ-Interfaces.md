@@ -8,6 +8,9 @@
 
 | 分类 | 调用端 | 接口 |
 | :--- | :--- | :--- |
+| 玩家与碰撞 | 服务端和客户端 | [`GetPlayerList`](#getplayerlist) · [`CreatePlayer`](#createplayer) · [`OpenPlayerHitMobDetection`](#openplayerhitmobdetection) · [`ClosePlayerHitMobDetection`](#closeplayerhitmobdetection) |
+| 状态效果 | 服务端和客户端 | [`CreateEffect`](#createeffect) · [`GetAllEffects`](#getalleffects) · [`HasEffect`](#haseffect) |
+| 状态效果 | 服务端 | [`GetLoadEffects`](#getloadeffects) · [`AddEffectToEntity`](#addeffecttoentity) · [`RemoveEffectFromEntity`](#removeeffectfromentity) |
 | 数据库 | 服务端、客户端 | [`Open`](#open) · [`Execute`](#execute) · [`Query`](#query) · [`ExecuteScalar`](#executescalar) · [`BeginTransaction`](#begintransaction) · [`Commit`](#commit) · [`Rollback`](#rollback) · [`Close`](#close) |
 | 全局入口 | 服务端、客户端 | [`GetLevelId`](#getlevelid) · [`GetEngineCompFactory`](#getenginecompfactory) · [`GetEngineEnum`](#getengineenum) · [`GetEngineNamespace`](#getenginenamespace) · [`GetEngineSystemName`](#getenginesystemname) · [`GetModList`](#getmodlist) |
 | 模组注册 | 服务端、客户端 | [`Binding`](#binding) · [`InitServer`](#initserver) · [`DestroyServer`](#destroyserver) · [`InitClient`](#initclient) · [`DestroyClient`](#destroyclient) |
@@ -48,11 +51,343 @@
 | 界面节点 | 客户端 | [`GetBaseUIControl`](#getbaseuicontrol) |
 | 控件 | 客户端 | [`SetVisible`](#setvisible-界面控件) · [`SetPosition`](#setposition) · [`SetSize`](#setsize) · [`SetText`](#settext-界面控件) · [`SetSprite`](#setsprite) |
 
+## GetPlayerList
+
+服务端和客户端
+
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
+
+- 描述
+
+  查询本端已加入的玩家
+
+- 参数
+
+  无
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| list[str] | 玩家 ID 列表，当前单机玩家为 local:1 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+players = serverApi.GetPlayerList()
+```
+
+## CreatePlayer
+
+服务端和客户端
+
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
+
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
+
+- 描述
+
+  创建玩家或生物的碰撞组件
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| playerId | str or int | 玩家或生物 ID |
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| PlayerCompServer / PlayerCompClient | 本端组件 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+```
+
+## OpenPlayerHitMobDetection
+
+服务端和客户端
+
+method in `mod.server.component.playerCompServer.PlayerCompServer`
+
+method in `mod.client.component.playerCompClient.PlayerCompClient`
+
+- 描述
+
+  开启本端的 OnMobHitMob 检测，玩家用指针位置，植物和敌人用二维碰撞盒
+
+- 参数
+
+  无
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| bool | 是否成功，实体不存在或是抛射物时失败 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+ok = comp.OpenPlayerHitMobDetection()
+```
+
+## ClosePlayerHitMobDetection
+
+服务端和客户端
+
+method in `mod.server.component.playerCompServer.PlayerCompServer`
+
+method in `mod.client.component.playerCompClient.PlayerCompClient`
+
+- 描述
+
+  关闭本端的 OnMobHitMob 检测，玩家用指针位置，植物和敌人用二维碰撞盒
+
+- 参数
+
+  无
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| bool | 是否成功，实体不存在或是抛射物时失败 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+ok = comp.ClosePlayerHitMobDetection()
+```
+
+## CreateEffect
+
+服务端和客户端
+
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
+
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
+
+- 描述
+
+  创建状态效果组件
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| entityId | str or int | 本局实体 ID |
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| EffectComponentServer / EffectComponentClient | 客户端仅可查询 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+```
+
+## GetAllEffects
+
+服务端和客户端
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+method in `mod.client.component.effectCompClient.EffectComponentClient`
+
+- 描述
+
+  读取当前所有效果，客户端以最新 TCP 快照为准
+
+- 参数
+
+  无
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| list[dict] / None | 无效果或找不到实体时返回 None |
+
+| 关键字 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| effectName | str | 效果标识符 |
+| duration | int | 剩余秒数，向上取整 |
+| duration_f | float | 剩余秒数 |
+| amplifier | int | 额外等级 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+effects = comp.GetAllEffects()
+```
+
+## HasEffect
+
+服务端和客户端
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+method in `mod.client.component.effectCompClient.EffectComponentClient`
+
+- 描述
+
+  检查指定效果是否生效
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| effectName | str | 已加载效果的标识符 |
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| bool | 是否存在 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+active = comp.HasEffect("ha:frost")
+```
+
+## GetLoadEffects
+
+服务端
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- 描述
+
+  获取所有行为包的效果列表
+
+- 参数
+
+  无
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| list[str] | 已加载的标识符 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+names = comp.GetLoadEffects()
+```
+
+## AddEffectToEntity
+
+服务端
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- 描述
+
+  更高等级替换等级和时间，同级只延长。低级或更短时仅更新粒子开关。添加前可取消
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| effectName | str | 已加载效果的标识符 |
+| duration | float | 持续秒数，零为瞬时效果 |
+| amplifier | int | 额外等级 0 至 255，默认 0 |
+| showParticles | bool | 是否显示粒子，默认 True |
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| bool | 新增、刷新或瞬时生效返回 True，仅粒子变化返回 False |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+ok = comp.AddEffectToEntity("speed", 30.0, 2, True)
+```
+
+## RemoveEffectFromEntity
+
+服务端
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- 描述
+
+  移除效果并同步触发移除事件
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| effectName | str | 已加载效果的标识符 |
+
+- 返回值
+
+| 数据类型 | 说明 |
+| :--- | :--- |
+| bool | 是否移除成功 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+ok = comp.RemoveEffectFromEntity("speed")
+```
+
 ## GetLevelId
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -81,7 +416,9 @@ result = serverApi.GetLevelId()
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -95,7 +432,7 @@ method in `mod.server.extraServerApi / mod.client.extraClientApi`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ComponentFactory | 服务端组件工厂 |
+| EngineCompFactoryServer / EngineCompFactoryClient | 当前端的引擎组件工厂 |
 
 - 示例
 
@@ -110,7 +447,9 @@ result = serverApi.GetEngineCompFactory()
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -139,7 +478,9 @@ result = serverApi.GetEngineEnum()
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -168,7 +509,9 @@ result = serverApi.GetEngineNamespace()
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -197,7 +540,9 @@ result = serverApi.GetEngineSystemName()
 
 服务端、客户端
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 - 描述
 
@@ -1044,7 +1389,7 @@ result = clientApi.GetIP()
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1060,7 +1405,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| LogComponent&#124;None | 日志组件，关卡不匹配时返回 None |
+| LogComponentServer&#124;None | 日志组件，关卡不匹配时返回 None |
 
 - 示例
 
@@ -1077,7 +1422,7 @@ result = factory.CreateLog(levelId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1093,7 +1438,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| GameComponent&#124;None | 服务端游戏组件，ID 无效时返回 None |
+| GameComponentServer&#124;None | 服务端游戏组件，ID 无效时返回 None |
 
 - 示例
 
@@ -1110,7 +1455,7 @@ result = factory.CreateGame(levelId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1126,7 +1471,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ServerPosition | 服务端二维位置组件，可查询行号和坐标，也可以移动实体 |
+| PosComponentServer | 服务端二维位置组件，可查询行号和坐标，也可以移动实体 |
 
 - 示例
 
@@ -1143,7 +1488,7 @@ result = factory.CreatePos(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1159,7 +1504,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| Actor | 可调用 GetEngineTypeStr 的实体类型组件 |
+| EngineTypeComponentServer | 可调用 GetEngineTypeStr 的实体类型组件 |
 
 - 示例
 
@@ -1176,7 +1521,7 @@ result = factory.CreateEngineType(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1192,7 +1537,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| EntityEvent | 可增删和查询当前实体生效组件的管理组件 |
+| EntityEventComponentServer | 可增删和查询当前实体生效组件的管理组件 |
 
 - 示例
 
@@ -1209,7 +1554,7 @@ result = factory.CreateEntityEvent(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1225,7 +1570,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ControlAi | 用于查询、暂停或恢复原生 AI 的组件 |
+| ControlAiCompServer | 用于查询、暂停或恢复原生 AI 的组件 |
 
 - 示例
 
@@ -1242,7 +1587,7 @@ result = factory.CreateControlAi(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1258,7 +1603,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| Tags | 用于添加、查询和移除实体标签的组件 |
+| TagComponentServer | 用于添加、查询和移除实体标签的组件 |
 
 - 示例
 
@@ -1275,7 +1620,7 @@ result = factory.CreateTag(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1291,7 +1636,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ExtraData | 管理实例或关卡自定义数据的组件 |
+| ExDataCompServer | 管理实例或关卡自定义数据的组件 |
 
 - 示例
 
@@ -1308,7 +1653,7 @@ result = factory.CreateExtraData(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1324,7 +1669,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| PlantComponent&#124;None | 植物组件，关卡 ID 不匹配时返回 None |
+| PlantComponentServer&#124;None | 植物组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1341,7 +1686,7 @@ result = factory.CreatePlant(levelId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1357,7 +1702,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| EntityComponent | 支持 Hurt 的组件 |
+| HurtCompServer | 支持 Hurt 的组件 |
 
 - 示例
 
@@ -1374,7 +1719,7 @@ result = factory.CreateHurt(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1390,7 +1735,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| EntityComponent | 可获取和设置当前血量的属性组件 |
+| AttrCompServer | 可获取和设置当前血量的属性组件 |
 
 - 示例
 
@@ -1407,7 +1752,7 @@ result = factory.CreateAttr(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1423,7 +1768,7 @@ method in `mod.common.components.ComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| EntityComponent | 可调用 Fire 的组件 |
+| ProjectileComponentServer | 可调用 Fire 的组件 |
 
 - 示例
 
@@ -1440,7 +1785,7 @@ result = factory.CreateProjectile(entityId)
 
 服务端
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 - 描述
 
@@ -1474,7 +1819,7 @@ result = factory.CreateComponent(entityId, "ha:health")
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1490,7 +1835,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| QueryVariableComponent | 渲染变量组件 |
+| QueryVariableComponentClient | 渲染变量组件 |
 
 - 示例
 
@@ -1507,7 +1852,7 @@ result = factory.CreateQueryVariable(entityId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1523,7 +1868,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| Position | 客户端只读位置组件，可获取实体的行号和二维坐标 |
+| PosComponentClient | 客户端只读位置组件，可获取实体的行号和二维坐标 |
 
 - 示例
 
@@ -1540,7 +1885,7 @@ result = factory.CreatePos(entityId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1556,7 +1901,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| Actor | 可调用 GetEngineTypeStr 的实体类型组件 |
+| EngineTypeComponentClient | 可调用 GetEngineTypeStr 的实体类型组件 |
 
 - 示例
 
@@ -1573,7 +1918,7 @@ result = factory.CreateEngineType(entityId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1589,7 +1934,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ConfigClient&#124;None | 本机配置组件，关卡 ID 不匹配时返回 None |
+| ConfigCompClient&#124;None | 本机配置组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1606,7 +1951,7 @@ result = factory.CreateConfigClient(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1622,7 +1967,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| TextBoard&#124;None | 文字面板组件，关卡 ID 不匹配时返回 None |
+| TextBoardComponentClient&#124;None | 文字面板组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1639,7 +1984,7 @@ result = factory.CreateTextBoard(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1655,7 +2000,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| Drawing&#124;None | 二维绘图组件，关卡 ID 不匹配时返回 None |
+| DrawingCompClient&#124;None | 二维绘图组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1672,7 +2017,7 @@ result = factory.CreateDrawing(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1688,7 +2033,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| UIComponent&#124;None | 画布组件，关卡 ID 不匹配时返回 None |
+| UIComponentClient&#124;None | 画布组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1705,7 +2050,7 @@ result = factory.CreateUI(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1721,7 +2066,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| CustomAudioComponent&#124;None | 音频组件，关卡 ID 不匹配时返回 None |
+| AudioCustomComponentClient&#124;None | 音频组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1738,7 +2083,7 @@ result = factory.CreateCustomAudio(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1754,7 +2099,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| LogComponent&#124;None | 日志组件，关卡 ID 不匹配时返回 None |
+| LogComponentClient&#124;None | 日志组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1771,7 +2116,7 @@ result = factory.CreateLog(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1787,7 +2132,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| InputComponent&#124;None | 输入组件，关卡 ID 不匹配时返回 None |
+| InputComponentClient&#124;None | 输入组件，关卡 ID 不匹配时返回 None |
 
 - 示例
 
@@ -1804,7 +2149,7 @@ result = factory.CreateInput(levelId)
 
 客户端
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 - 描述
 
@@ -1820,7 +2165,7 @@ method in `mod.common.components.ClientComponentFactory`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| ClientGameComponent&#124;None | 客户端游戏组件，ID 无效时返回 None |
+| GameComponentClient&#124;None | 客户端游戏组件，ID 无效时返回 None |
 
 - 示例
 
@@ -2066,7 +2411,7 @@ def Destroy(self):
 
 服务端
 
-method in `mod.common.system.baseSystem.ServerSystem`
+method in `mod.server.system.serverSystem.ServerSystem`
 
 - 描述
 
@@ -2100,7 +2445,7 @@ self.NotifyToClient("local:1", "GardenEvent", {"value": 1})
 
 服务端
 
-method in `mod.common.system.baseSystem.ServerSystem`
+method in `mod.server.system.serverSystem.ServerSystem`
 
 - 描述
 
@@ -2133,7 +2478,7 @@ self.BroadcastToAllClient("GardenEvent", {"value": 1})
 
 客户端
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 - 描述
 
@@ -2167,7 +2512,7 @@ result = self.CreateClientEntityByTypeStr("core:pea", (214, 128))
 
 客户端
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 - 描述
 
@@ -2199,7 +2544,7 @@ self.DestroyClientEntity(entityId)
 
 客户端
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 - 描述
 
@@ -2232,7 +2577,7 @@ self.NotifyToServer("GardenEvent", {"value": 1})
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2266,7 +2611,7 @@ result = comp.SetHurtCD(3)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2298,7 +2643,7 @@ result = comp.GetSun()
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2332,7 +2677,7 @@ comp.SetSun(25)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2369,7 +2714,7 @@ comp.DropSun(214, 128, 25, 210)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2401,7 +2746,7 @@ result = comp.GetTick()
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2433,7 +2778,7 @@ result = comp.GetDay()
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2463,7 +2808,7 @@ result = comp.GetBattleResult()
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2495,7 +2840,7 @@ result = comp.GetCardList()
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2529,7 +2874,7 @@ result = comp.GetEntityConfig("core:pea")
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2564,7 +2909,7 @@ result = comp.Notify("fire")
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2598,7 +2943,7 @@ result = comp.AddSun(25)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2632,7 +2977,7 @@ result = comp.IsEntityAlive(entityId)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2666,7 +3011,7 @@ result = comp.DestroyEntity(entityId)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2700,7 +3045,7 @@ result = comp.KillEntity(entityId)
 
 服务端
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -2734,7 +3079,7 @@ result = comp.GetPythonBehaviors("core:pea")
 
 客户端
 
-method in `mod.common.components.ClientGameComponent`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2768,7 +3113,9 @@ result = comp.GetClientEntityConfig("core:pea")
 
 服务端、客户端
 
-method in `mod.common.components._LanguageComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2802,7 +3149,9 @@ result = comp.GetChinese("entity.core:pea.name")
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2839,7 +3188,9 @@ result = comp.AddTimer(1.0, print, "触发定时器")
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2876,7 +3227,9 @@ result = comp.AddRepeatedTimer(1.0, print, "触发定时器")
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2911,7 +3264,9 @@ comp.CancelTimer(timer)
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2947,7 +3302,9 @@ result = comp.GetEntitiesAround(entityId, 100)
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -2983,7 +3340,9 @@ result = comp.GetEntitiesAroundByType(entityId, 100, serverApi.GetEngineEnum().E
 
 服务端、客户端
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -3018,7 +3377,7 @@ result = comp.GetEntitiesInSquareArea((180, 110), (350, 240))
 
 服务端
 
-method in `mod.common.services.ServerServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 - 描述
 
@@ -3053,7 +3412,7 @@ result = comp.GetEntityDamage(entityId)
 
 客户端
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -3089,7 +3448,7 @@ result = comp.GetEntitiesAroundForClientEntity(entityId, 100)
 
 客户端
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -3121,7 +3480,7 @@ result = comp.GetFps()
 
 客户端
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -3153,7 +3512,7 @@ result = comp.GetClipboardContent()
 
 客户端
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 - 描述
 
@@ -3187,7 +3546,7 @@ result = comp.SetClipboardContent("植物大战僵尸")
 
 服务端
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 - 描述
 
@@ -3221,7 +3580,7 @@ result = comp.UnlockPlant("core:pea")
 
 服务端
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 - 描述
 
@@ -3255,7 +3614,7 @@ result = comp.IsPlantUnlocked("core:pea")
 
 服务端
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 - 描述
 
@@ -3287,7 +3646,7 @@ result = comp.GetUnlockedPlants()
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.projectileCompServer.ProjectileComponentServer`
 
 - 描述
 
@@ -3322,7 +3681,7 @@ result = comp.Fire("core:seed")
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 - 描述
 
@@ -3356,7 +3715,7 @@ result = comp.GetAttrValue(serverApi.GetEngineEnum().AttrType.HEALTH)
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 - 描述
 
@@ -3390,7 +3749,7 @@ result = comp.GetAttrMaxValue(serverApi.GetEngineEnum().AttrType.HEALTH)
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.hurtCompServer.HurtCompServer`
 
 - 描述
 
@@ -3424,7 +3783,7 @@ result = comp.ImmuneDamage(True)
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.hurtCompServer.HurtCompServer`
 
 - 描述
 
@@ -3463,7 +3822,7 @@ result = comp.Hurt(25, "script")
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 - 描述
 
@@ -3498,7 +3857,7 @@ result = comp.SetAttrMaxValue(serverApi.GetEngineEnum().AttrType.HEALTH, 25)
 
 服务端
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 - 描述
 
@@ -3533,7 +3892,9 @@ result = comp.SetAttrValue(serverApi.GetEngineEnum().AttrType.HEALTH, 25)
 
 服务端、客户端
 
-method in `mod.common.actor.Position`
+method in `mod.server.component.posCompServer.PosComponentServer`
+
+method in `mod.client.component.posCompClient.PosComponentClient`
 
 - 描述
 
@@ -3565,7 +3926,9 @@ result = comp.GetPos()
 
 服务端、客户端
 
-method in `mod.common.actor.Position`
+method in `mod.server.component.posCompServer.PosComponentServer`
+
+method in `mod.client.component.posCompClient.PosComponentClient`
 
 - 描述
 
@@ -3597,7 +3960,7 @@ result = comp.GetRow()
 
 服务端
 
-method in `mod.common.actor.ServerPosition`
+method in `mod.server.component.posCompServer.PosComponentServer`
 
 - 描述
 
@@ -3631,7 +3994,9 @@ result = comp.SetPos((214, 128))
 
 服务端、客户端
 
-method in `mod.common.actor.Actor`
+method in `mod.server.component.engineTypeCompServer.EngineTypeComponentServer`
+
+method in `mod.client.component.engineTypeCompClient.EngineTypeComponentClient`
 
 - 描述
 
@@ -3663,7 +4028,7 @@ result = comp.GetEngineTypeStr()
 
 服务端
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 - 描述
 
@@ -3697,7 +4062,7 @@ result = comp.AddEntityTag("guard")
 
 服务端
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 - 描述
 
@@ -3731,7 +4096,7 @@ result = comp.EntityHasTag("guard")
 
 服务端
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 - 描述
 
@@ -3763,7 +4128,7 @@ result = comp.GetEntityTags()
 
 服务端
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 - 描述
 
@@ -3797,7 +4162,7 @@ result = comp.RemoveEntityTag("guard")
 
 服务端
 
-method in `mod.common.actor.ControlAi`
+method in `mod.server.component.controlAiCompServer.ControlAiCompServer`
 
 - 描述
 
@@ -3832,7 +4197,7 @@ result = comp.SetBlockControlAi(False, False)
 
 服务端
 
-method in `mod.common.actor.ControlAi`
+method in `mod.server.component.controlAiCompServer.ControlAiCompServer`
 
 - 描述
 
@@ -3864,7 +4229,7 @@ result = comp.GetBlockControlAi()
 
 服务端
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 - 描述
 
@@ -3875,7 +4240,7 @@ method in `mod.common.actor.EntityEvent`
 | 参数名 | 数据类型 | 说明 |
 | :--- | :--- | :--- |
 | componentName | str | 行为组件名称 |
-| componentValue | str | 组件配置的 JSON 对象字符串 |
+| componentValue | dict | 组件配置字典，直接传入字段和值 |
 
 - 返回值
 
@@ -3890,7 +4255,7 @@ import mod.server.extraServerApi as serverApi
 levelId = serverApi.GetLevelId()
 factory = serverApi.GetEngineCompFactory()
 comp = factory.CreateEntityEvent(entityId)
-result = comp.AddActorComponent("ha:attack", '{"damage": 99}')
+result = comp.AddActorComponent("ha:attack", {"damage": 99})
 ```
 
 [返回接口索引](#接口索引)
@@ -3899,7 +4264,7 @@ result = comp.AddActorComponent("ha:attack", '{"damage": 99}')
 
 服务端
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 - 描述
 
@@ -3933,7 +4298,7 @@ result = comp.RemoveActorComponent("ha:attack")
 
 服务端
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 - 描述
 
@@ -3965,7 +4330,7 @@ result = comp.GetComponents()
 
 服务端
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 - 描述
 
@@ -3999,7 +4364,7 @@ result = comp.AddActorComponentGroup("fast")
 
 服务端
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 - 描述
 
@@ -4033,7 +4398,7 @@ result = comp.RemoveActorComponentGroup("fast")
 
 服务端
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 - 描述
 
@@ -4069,7 +4434,7 @@ result = comp.SetExtraData("score", 25)
 
 服务端
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 - 描述
 
@@ -4103,7 +4468,7 @@ result = comp.GetExtraData("score")
 
 服务端
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 - 描述
 
@@ -4135,7 +4500,7 @@ result = comp.GetWholeExtraData()
 
 服务端
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 - 描述
 
@@ -4167,7 +4532,7 @@ result = comp.SaveExtraData()
 
 服务端
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 - 描述
 
@@ -4201,7 +4566,7 @@ result = comp.CleanExtraData("score")
 
 客户端
 
-method in `mod.common.actor.ConfigClient`
+method in `mod.client.component.configCompClient.ConfigCompClient`
 
 - 描述
 
@@ -4236,7 +4601,7 @@ result = comp.GetConfigData("ha_demo")
 
 客户端
 
-method in `mod.common.actor.ConfigClient`
+method in `mod.client.component.configCompClient.ConfigCompClient`
 
 - 描述
 
@@ -4272,7 +4637,7 @@ result = comp.SetConfigData("ha_demo", {"showTips": True})
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4302,7 +4667,7 @@ result = self.GetEntityId()
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4332,7 +4697,7 @@ result = self.GetArgs()
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4363,7 +4728,7 @@ def CanUse(self):
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4394,7 +4759,7 @@ def CanContinueToUse(self):
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4425,7 +4790,7 @@ def CanBeInterrupted(self):
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4456,7 +4821,7 @@ def Start(self):
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4487,7 +4852,7 @@ def Tick(self):
 
 服务端
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 - 描述
 
@@ -4518,7 +4883,7 @@ def Stop(self):
 
 客户端
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 - 描述
 
@@ -4553,7 +4918,7 @@ result = comp.Register("query.mod.attack", 0.0)
 
 客户端
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 - 描述
 
@@ -4588,7 +4953,7 @@ result = comp.Set("query.mod.attack", 25)
 
 客户端
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 - 描述
 
@@ -4622,7 +4987,7 @@ result = comp.Get("query.mod.attack")
 
 客户端
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 - 描述
 
@@ -4654,7 +5019,7 @@ result = comp.GetMousePosition()
 
 客户端
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 - 描述
 
@@ -4686,7 +5051,7 @@ result = comp.GetKeyDown()
 
 客户端
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 - 描述
 
@@ -4718,7 +5083,7 @@ result = comp.GetDeltaTime()
 
 客户端
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 - 描述
 
@@ -4758,7 +5123,7 @@ comp.DrawImage(texturePath, 214, 128, 80, 80)
 
 客户端
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 - 描述
 
@@ -4799,7 +5164,7 @@ result = comp.DrawEntity(entityId, 214, 128, 80, 80)
 
 客户端
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 - 描述
 
@@ -4837,7 +5202,7 @@ comp.DrawRect(214, 128, 80, 80, 0xffffffff)
 
 客户端
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 - 描述
 
@@ -4875,7 +5240,7 @@ comp.DrawText("测试文字", 214, 128)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -4910,7 +5275,7 @@ comp.PlaySound("fire")
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -4944,7 +5309,7 @@ comp.PlayMusic("Music_Day")
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -4978,7 +5343,7 @@ result = comp.DisableOriginMusic(True)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5017,7 +5382,7 @@ result = comp.PlayCustomMusic("fire", (214, 128), 0.5, 1, False)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5054,7 +5419,7 @@ result = comp.PlayCustomUIMusic("fire", 0.5, 1, False)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5090,7 +5455,7 @@ result = comp.PlayGlobalCustomMusic("Music_Day", 0.5, False)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5125,7 +5490,7 @@ result = comp.SetCustomMusicLoop("Music_Day", False)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5161,7 +5526,7 @@ result = comp.SetCustomMusicLoopById(musicId, False)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5196,7 +5561,7 @@ result = comp.StopCustomMusic("Music_Day", 0.3)
 
 客户端
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 - 描述
 
@@ -5232,7 +5597,9 @@ result = comp.StopCustomMusicById(musicId)
 
 服务端、客户端
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 - 描述
 
@@ -5266,7 +5633,9 @@ comp.Log("测试")
 
 服务端、客户端
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 - 描述
 
@@ -5300,7 +5669,9 @@ comp.LogWarning("测试")
 
 服务端、客户端
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 - 描述
 
@@ -5334,7 +5705,7 @@ comp.LogError("测试")
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5371,7 +5742,7 @@ result = comp.CreateTextBoardInWorld("修改后的文字", (1, 1, 0, 1), None, T
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5407,7 +5778,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5444,7 +5815,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5483,7 +5854,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5520,7 +5891,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5557,7 +5928,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5594,7 +5965,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5631,7 +6002,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5668,7 +6039,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5705,7 +6076,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 - 描述
 
@@ -5742,7 +6113,7 @@ if boardId is not None:
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5760,7 +6131,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5778,7 +6149,7 @@ result = comp.AddBoxShape((214, 128), (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5796,7 +6167,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5814,7 +6185,7 @@ result = comp.AddLineShape((180, 110), (350, 240), (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5835,7 +6206,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5853,7 +6224,7 @@ result = comp.AddArrowShape((180, 110), (350, 240), (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5872,7 +6243,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5890,7 +6261,7 @@ result = comp.AddCircleShape((214, 128), 100, (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5909,7 +6280,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5927,7 +6298,7 @@ result = comp.AddSphereShape((214, 128), 100, (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5945,7 +6316,7 @@ method in `mod.client.drawing.Drawing`
 
 | 数据类型 | 说明 |
 | :--- | :--- |
-| DrawingShape&#124;None | 可继续修改的图形，参数无效时返回 None |
+| DrawingShapeCompClient&#124;None | 可继续修改的图形，参数无效时返回 None |
 
 - 示例
 
@@ -5963,7 +6334,7 @@ result = comp.AddTextShape((214, 128), "修改后的文字", (1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 - 描述
 
@@ -5995,7 +6366,7 @@ result = comp.RemoveAll()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6028,7 +6399,7 @@ result = shape.GetBoxScale()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6063,7 +6434,7 @@ result = shape.SetBoxScale((2, 2))
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6096,7 +6467,7 @@ result = shape.GetColor()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6131,7 +6502,7 @@ result = shape.SetColor((1, 0.8, 0.2))
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6164,7 +6535,7 @@ result = shape.GetEndPos()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6199,7 +6570,7 @@ result = shape.SetEndPos((350, 240))
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6232,7 +6603,7 @@ result = shape.GetLength()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6267,7 +6638,7 @@ result = shape.SetLength(16)
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6300,7 +6671,7 @@ result = shape.GetPos()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6335,7 +6706,7 @@ result = shape.SetPos((214, 128))
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6368,7 +6739,7 @@ result = shape.GetPriority()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6403,7 +6774,7 @@ result = shape.SetPriority(1)
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6436,7 +6807,7 @@ result = shape.GetRadius()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6471,7 +6842,7 @@ result = shape.SetRadius(100)
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6504,7 +6875,7 @@ result = shape.GetSegments()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6539,7 +6910,7 @@ result = shape.SetSegments(20)
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6572,7 +6943,7 @@ result = shape.GetText()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6607,7 +6978,7 @@ result = shape.SetText("修改后的文字")
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6640,7 +7011,7 @@ result = shape.GetType()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6673,7 +7044,7 @@ result = shape.GetVisible()
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6708,7 +7079,7 @@ result = shape.SetVisible(True)
 
 客户端
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 - 描述
 
@@ -6741,7 +7112,7 @@ result = shape.Remove()
 
 客户端
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 - 描述
 
@@ -6770,7 +7141,7 @@ result = clientApi.GetNativeScreenManagerCls().instance()
 
 客户端
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 - 描述
 
@@ -6802,7 +7173,7 @@ result = clientApi.GetNativeScreenManagerCls().instance().RegisterScreenProxy("h
 
 客户端
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 - 描述
 
@@ -6834,7 +7205,7 @@ clientApi.GetNativeScreenManagerCls().instance().UnRegisterScreenProxy("ha.main"
 
 客户端
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 - 描述
 
@@ -6864,7 +7235,7 @@ result = self.GetScreenNode()
 
 客户端
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 - 描述
 
@@ -6895,7 +7266,7 @@ def OnCreate(self):
 
 客户端
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 - 描述
 
@@ -6926,7 +7297,7 @@ def OnTick(self):
 
 客户端
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 - 描述
 
@@ -6957,7 +7328,7 @@ def OnDestroy(self):
 
 客户端
 
-method in `mod.client.screen.ScreenNode`
+method in `mod.client.ui.screenNode.ScreenNode`
 
 - 描述
 
@@ -6989,7 +7360,7 @@ result = self.GetScreenNode().GetBaseUIControl("/sun")
 
 客户端
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 - 描述
 
@@ -7022,7 +7393,7 @@ result = control.SetVisible(True)
 
 客户端
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 - 描述
 
@@ -7055,7 +7426,7 @@ result = control.SetPosition((214, 128))
 
 客户端
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 - 描述
 
@@ -7088,7 +7459,7 @@ result = control.SetSize((160, 48))
 
 客户端
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 - 描述
 
@@ -7121,7 +7492,7 @@ result = control.SetText("修改后的文字")
 
 客户端
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 - 描述
 

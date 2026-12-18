@@ -1,10 +1,8 @@
 # -*- coding: utf-8 -*-
 """当前运行环境及两端共用接口"""
 from copy import deepcopy
-from pathlib import Path
 
-from sdk import ReadJson
-from mod.common.components import EngineEnum
+from mod.common.engineEnum import EngineEnum
 
 
 _current = None
@@ -29,15 +27,6 @@ def GetLevelId():
     :rtype: str
     """
     return engine().level_id
-
-
-def GetEngineCompFactory():
-    """
-    获取引擎组件工厂
-    :return: 服务端组件工厂
-    :rtype: ComponentFactory
-    """
-    return engine().factory
 
 
 def GetEngineEnum():
@@ -65,41 +54,6 @@ def GetEngineSystemName():
     :rtype: str
     """
     return "engine"
-
-
-def get_json(pack_dir, path):
-    """
-    读取当前模组的 JSON 配置
-    :param pack_dir: 行为包或资源包的目录名
-    :type pack_dir: str
-    :param path: 相对 modconfigs 的配置名或子路径，省略扩展名时自动补 .json
-    :type path: str
-    :return: 解析后的配置字典，路径越界、格式错误或读取失败时返回空字典
-    :rtype: dict
-    """
-    api = engine()
-    if api.active_pack is None or not isinstance(path, str):
-        return {}
-    try:
-        name = path.replace("\\", "/")
-        if (not name.strip() or name.endswith("/") or ":" in name
-                or any(part in ("", ".", "..") for part in name.split("/"))):
-            return {}
-        relative = Path(name)
-        if not relative.suffix:
-            relative = relative.with_suffix(".json")
-        if relative.suffix.lower() != ".json":
-            return {}
-        root = (api.active_pack / pack_dir).resolve()
-        configs = (root / "modconfigs").resolve()
-        file = (configs / relative).resolve()
-        if (not configs.is_relative_to(root) or not file.is_relative_to(configs)
-                or file.suffix.lower() != ".json"):
-            return {}
-        value = ReadJson(file)
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError):
-        return {}
 
 
 def GetModList():

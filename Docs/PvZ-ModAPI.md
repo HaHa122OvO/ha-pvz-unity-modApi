@@ -4,7 +4,7 @@
 
 [接口索引](./PvZ-Interfaces.md) · [事件索引](./PvZ-Events.md) · [二维坐标及运行限制](#二维坐标及运行限制)
 
-Windows x64 使用 CPython 3.13，Android ARM64 使用 CPython 3.14。包清单 format_version 为 1。服务端负责本地对局，客户端负责表现，两端共享当前游戏进程。
+Windows x64 使用 CPython 3.13，Android ARM64 使用 CPython 3.14。包清单 format_version 为 1。服务端负责本地对局，客户端负责表现，两端独立运行。
 
 第一次开发模组时，可以先[安装示例包](#安装与入口)，再了解[双端系统的注册和生命周期](#系统和生命周期)。
 
@@ -139,13 +139,52 @@ class SunBonus(ServerSystem):
 
 ## 接口调用原理
 
-服务端和客户端运行在同一个 Unity 进程中。服务端负责战斗规则，客户端负责表现和输入。客户端在 Unity 主线程运行，服务端在 GardenServer 工作线程运行。它们共享一个 CPython 解释器和全局解释器锁。
+客户端在 Unity 主进程中绘制。独立的 GardenServer 进程执行战斗。两个进程各有一份 CPython、全局解释器锁、模块表和 C# 实体表。客户端从 TCP 快照读取阳光、冷却、卡组、占格、实体状态和结算奖励，再用本地资源绘制动画。输入、玩家指针与模组消息也经过 TCP。本地静态配置和 SQLite 仍是磁盘文件，只加载可信模组。
 
 ### 引擎如何启动 Python
 
-1. 加载战斗场景时，`GardenHost.cs` 调用原生库 `GardenNative` 导出的 `garden_start`，传入脚本路径和 C# 回调。
-2. `Native/Garden.c` 注册内置模块 `_unity`，启动 CPython 并调用 `Scripts/boot.py` 的 `Start()`。该函数加载模组并返回绑定到当前引擎的 `Engine.Frame`。
-3. 创建 `Engine` 时，`Scripts/sdk.py` 通过 `_unity.entity(BIND_API)` 通知 C#。随后 `GardenModApi.Bind()` 用 CPython 的 `PyModule_AddFunctions` 把 C# 回调注册为 `_unity.Call`。模组只需要导入公开的 `serverApi` 或 `clientApi`。
+1. 加载战斗场景时，`GardenPeer.cs` 监听随机回环端口并启动独立服务端。双方交换一次性令牌并核对模组顺序和实体编号。各进程分别调用原生库 `GardenNative` 导出的 `garden_start_typed`，传入脚本路径和 C# 回调。
+2. `Native/Garden.c` 启动 CPython 并注册底层模块 `_unity`。`Scripts/boot.py` 先调用 `_unity.entity(BIND_API)`，再加载 SDK 和模组。
+3. `GardenModApi.Bind()` 将本端角色和回调交给 `Native/Pvz.c` 的 `pvz_bind`。C 通过 CPython 函数表注册 `pvz` 包及当前进程的子模块。随后 `Start()` 返回本端的帧函数。
+
+### 进程内的数据转换
+
+`pvz` 的具名函数接收 Python 对象。C# 通过 `GardenValues` 直接读取类型和值，用 `JValue`、`JArray` 和 `JObject` 保留现有组件的参数结构。这里使用内存对象，调用过程没有 JSON 文本编码或解析。引擎事件、界面参数、伤害请求和配置查询共用这套转换。跨进程消息仍由 TCP 层单独编码，磁盘上的 JSON 配置按文件格式解析。
+
+| Python | 宿主值 |
+| --- | --- |
+| `None`、`bool` | 空值、布尔值 |
+| `int` | 有符号 64 位整数，较大的正数用无符号 64 位整数 |
+| `float` | 有限双精度浮点数 |
+| `str` | 按字节长度复制的 UTF-8 文本，保留内嵌零字符 |
+| `list`、`tuple` | 数组，返回 Python 时为列表 |
+| `dict` | 字符串键的对象，返回 Python 时为字典 |
+
+嵌套深度上限为 64，包含调用参数元组。循环引用、过深嵌套或非有限浮点数会触发 `ValueError`，整数越界触发 `OverflowError`，不支持的对象或键类型触发 `TypeError`。
+
+### 原生模块
+
+下表列出引擎内部的模块。编写模组可继续使用 `serverApi`、`clientApi` 和组件工厂。共用 `modMain.py` 在本端初始化函数内导入专用模块。
+
+| 可用端 | 模块 | 职责 |
+| --- | --- | --- |
+| 服务端 | `pvz.serverlevel` | 关卡、出怪进度、实体定义和行为包配置 |
+| 服务端 | `pvz.serverentity`、`pvz.servernet` | 修改实体、状态效果和标签，接收输入并发送快照 |
+| 客户端 | `pvz.clientlevel` | 客户端实体、帧率和资源包配置 |
+| 客户端 | `pvz.clientui`、`pvz.clientnet` | 界面、音频、绘图和接收服务端快照 |
+| 双端 | `pvz.engine`、`pvz.entity`、`pvz.storage`、`pvz.net` | 本端引擎、实体查询、SQLite 和 TCP 会话 |
+
+```python
+# 在服务端系统的回调中执行
+import pvz.serverlevel as level
+print(level.GetPvZVersion())
+print(level.GetWaveState())
+print(level.GetModConfigJson("monster/walker"))
+```
+
+`GetWaveState()` 返回 `wave` 当前波次、`waves` 总波数、`count` 已处理条目数和 `total` 总条目数。`GetLevelConfig()`、`StartLevel()` 和 `ClearPendingWaves()` 会读取配置或修改出怪计划，仅供关卡系统和测试使用。
+
+每个进程只注册本端和共用模块，导入对端专用模块会得到 `ModuleNotFoundError`。这项隔离用于划分游戏逻辑，模组仍具有本机脚本权限。原生函数只在本端引擎线程执行。`GetNativeScreenManagerCls()` 和 `GetUIScreenProxyCls()` 直接返回可继承或实例化的 Python 类，实际操作控件时再调用 `pvz.clientui.Screen`。
 
 ### 以读取实体坐标为例
 
@@ -173,15 +212,15 @@ def OnEntityAdded(self, args):
 
 | 步骤 | 代码位置 | 处理过程 |
 | --- | --- | --- |
-| 创建组件 | `mod/common/components.py` | `CreatePos("17")` 返回绑定实体 ID 的 `ServerPosition`，此时还没有查询坐标 |
-| 发起查询 | `mod/common/actor.py` | `GetPos()` 调用 `Call("GetPos", "17", False)`，最后一项表示从服务端查询 |
-| 传递参数 | `mod/common/bridge.py` | 把方法名和参数编码为 `["GetPos", ["17", false]]`，调用 `_unity.Call` |
-| 查找实体 | `GardenModApi.cs`、`GardenServices.cs`、`GardenActors.cs` | `Invoke` 校验调用线程并解析请求，`ModCall` 转到 `ActorCall`，按实例 ID 和调用端查询实体表 |
-| 返回结果 | `mod/common/actor.py` | C# 返回 JSON 数组，例如 `[515, 227]`。Python 将其转换为元组 `(515, 227)`。找不到实体时返回 `None` |
+| 创建组件 | `mod/server/component/engineCompFactoryServer.py` | `CreatePos("17")` 返回绑定实体 ID 的 `PosComponentServer`，此时还没有查询坐标 |
+| 发起查询 | `mod/common/component/entity.py` | `GetPos()` 调用 `pvz.entity.GetPos("17", False)`，最后一项表示从服务端查询 |
+| 传递参数 | `Native/Pvz.c`、`GardenValues.cs` | C 检查线程和参数个数，C# 直接读取元组中的字符串 `"17"` 和布尔值 `False` |
+| 查找实体 | `GardenModApi.cs`、`GardenServices.cs`、`GardenActors.cs` | `Invoke` 和 `ModCall` 校验当前端，`ActorCall` 查询实体表 |
+| 返回结果 | `GardenValues.cs`、`mod/common/component/entity.py` | 原生层创建 Python 列表，组件将它转换为坐标元组，如 `(515, 227)`，找不到实体时返回 `None` |
 
-每次执行 `GetPos()` 都重新查询，因此同一个组件能读到移动后的坐标。`_unity.Call` 返回以 `!` 开头的错误消息时，`bridge.Call` 会抛出 `ValueError`。
+每次执行 `GetPos()` 都重新查询，因此同一个组件能读到移动后的坐标。解释器只在同步调用期间借出参数引用。返回的列表和字典是独立副本，修改它们不会改变宿主状态。
 
-其他接口也有各自的调用路径。例如 `IsEntityAlive` 通过 `_unity.entity` 传递操作编号和实例 ID，由 `Native/Garden.c` 调用 C# 的实体回调。`GetModConfigJson` 则由 `mod/runtime.py` 根据当前模组和调用端直接读取配置文件。
+`IsEntityAlive` 等高频数值命令沿用固定长度的数值缓冲区。`GetModConfigJson` 在 C# 层解析配置文件，返回的对象直接复制成 Python 字典。
 
 ### 事件如何返回模组
 
@@ -189,9 +228,9 @@ def OnEntityAdded(self, args):
 
 ### 主线程与延迟执行
 
-Unity 每帧经 `GardenHost.Update()` 和 `garden_frame` 调用客户端 `Engine.Frame()`。服务器在独立线程中使用单调时钟，每个逻辑步为 1/30 秒。单次恢复最多累计 0.25 秒，避免长时间阻塞后瞬间补算整段战斗。
+Unity 每帧经 `GardenHost.Update()` 和 `garden_frame` 调用客户端 `Engine.Frame()`。服务器在独立进程中使用单调时钟，每个逻辑步为 1/30 秒。单次恢复最多累计 0.25 秒，避免长时间阻塞后瞬间补算整段战斗。
 
-在服务端回调里调用 `time.sleep(2)` 会暂停服务端约两秒。客户端仍可绘制最后收到的状态，输入等服务端恢复后处理。客户端回调里调用 `sleep` 仍会卡住 Unity 画面。持续占用解释器锁的扩展也会影响两端。场景启动和退出需要等待服务端完成初始化或清理。
+在服务端回调里调用 `time.sleep(2)` 会暂停服务端约两秒。客户端仍可绘制最后收到的状态，输入等服务端恢复后处理。客户端回调里调用 `sleep` 仍会卡住 Unity 画面。两个解释器分别持有自己的锁。场景启动和退出需要等待服务端完成初始化或清理。
 
 要在两秒后执行一次操作，可以在系统初始化或一次性事件中登记[定时器](./PvZ-Interfaces.md#addtimer)。
 
@@ -205,6 +244,28 @@ timer = game.AddTimer(2.0, print, "已过去两秒战斗时间")
 - 服务端按每秒 30 个逻辑步推进。暂停战斗时停止计时，双倍速下两秒战斗时间约为一秒现实时间。
 - 客户端使用 `clientApi` 获取游戏组件，按传入的帧时间推进。游戏内暂停菜单打开时，只要场景仍在更新，客户端定时器就继续计时。
 - 提前取消可调用 [`game.CancelTimer(timer)`](./PvZ-Interfaces.md#canceltimer)。定时器在创建它的那一端执行，耗时操作会阻塞该端。
+
+### Python 模块路径
+
+[接口文档](PvZ-Interfaces.md) 的 `method in` 列出所属端可直接导入的模块和类。需要绑定实体时使用组件工厂。例如在有实体 ID 的服务端回调里，可以核对实例的实际类型。
+
+```python
+import mod.server.extraServerApi as serverApi
+from mod.server.component.effectCompServer import EffectComponentServer
+
+comp = serverApi.GetEngineCompFactory().CreateEffect(entityId)
+assert type(comp) is EffectComponentServer
+```
+
+| 入口 | 服务端 | 客户端 |
+| --- | --- | --- |
+| `GetEngineCompFactory` | `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer` | `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient` |
+| `CreateEffect` | `mod.server.component.effectCompServer.EffectComponentServer` | `mod.client.component.effectCompClient.EffectComponentClient` |
+| `GetServerSystemCls / GetClientSystemCls` | `mod.server.system.serverSystem.ServerSystem` | `mod.client.system.clientSystem.ClientSystem` |
+| `GetCustomGoalCls` | `mod.server.gamePlay.AI.customGoal.CustomGoal` | `—` |
+| `GetNativeScreenManagerCls` | `—` | `mod.client.ui.NativeScreenManager.NativeScreenManager` |
+| `GetUIScreenProxyCls` | `—` | `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy` |
+| `GetEngineEnum` | `mod.common.engineEnum.EngineEnum` | `mod.common.engineEnum.EngineEnum` |
 
 ## 宿主与模组列表
 
@@ -234,7 +295,7 @@ goals = game.GetPythonBehaviors("core:flower")
 
 首次创建数据库时复制旧 PlayerPrefs 中的进度、植物和关卡附加数据。旧的客户端自定义键在第一次按名称读取时迁移，旧值保留。内置配置名仍由所有模组共享，建议用命名空间作前缀。战场临时实体和波次不会跨进程恢复。模组清单、关卡定义和静态配置继续使用 JSON。
 
-游戏启动时将 `sqlite3` 绑定到 `mod.common.sqlite`。两端均可 `import sqlite3`，在模组回调中调用 [sqlite3.Open](./PvZ-Interfaces.md#open)。Python 通过 `_unity.Call` 把操作交给 C#，由 sqlite-net 创建连接、绑定参数、执行查询和管理事务，不加载 CPython 的 `_sqlite3`。这里只提供项目文档列出的接口，无法直接替换完整的 Python DB-API。每个模组使用 `ModData/命名空间.db3`，同模组的两端分别创建连接。优先使用参数绑定，及时结束事务并关闭连接。不要把连接对象发给另一端。
+游戏启动时将 `sqlite3` 绑定到 `mod.common.sqlite`。两端均可 `import sqlite3`，在模组回调中调用 [sqlite3.Open](./PvZ-Interfaces.md#open)。Python 通过 `pvz.storage.SQLite` 把操作交给 C#，由 sqlite-net 创建连接、绑定参数、执行查询和管理事务，不加载 CPython 的 `_sqlite3`。这里只提供项目文档列出的接口，无法直接替换完整的 Python DB-API。每个模组使用 `ModData/命名空间.db3`，同模组的两端分别创建连接。优先使用参数绑定，及时结束事务并关闭连接。不要把连接对象发给另一端。
 
 ## 读取 JSON
 
@@ -251,9 +312,9 @@ goals = game.GetPythonBehaviors("core:flower")
 
 ## 双端通信
 
-把服务端和客户端代码分别放进 `scripts/server` 和 `scripts/client`。共用的 `modMain.py` 顶层建议只导入装饰器，在对应的初始化方法里导入本端 API。客户端导入 `mod.server.extraServerApi`、服务端导入 `mod.client.extraClientApi` 都会抛出 `ModuleNotFoundError`。普通导入和 `importlib.import_module` 都检查当前端。此检查用于发现误用，模组仍有本机脚本权限。
+把服务端和客户端代码分别放进 `scripts/server` 和 `scripts/client`。共用的 `modMain.py` 顶层建议只导入装饰器，在对应的初始化方法里导入本端 API。客户端导入 `mod.server.extraServerApi`、服务端导入 `mod.client.extraClientApi` 都会抛出 `ModuleNotFoundError`。宿主为各自的解释器单独准备公共脚本和本端模块，导入路径中没有对端代码。保留原生 Python 导入机制。模组仍有本机文件访问权限。
 
-`GardenTransport.cs` 在回环地址上建立一对 TCP 套接字，连接完成后关闭监听。跨端事件按 UTF-8 JSON 逐行传输，每条消息上限 4 MiB，每端待发送缓存上限 16 MiB。每个方向独立保序。只有本机客户端可以连接，未开放远程联机。
+`GardenTransport.cs` 在回环地址上建立一对 TCP 套接字，连接完成后关闭监听。跨端事件按 UTF-8 JSON 逐行传输，每条消息上限 4 MiB，每端待发送缓存上限 16 MiB。每个方向独立保序。这条连接只允许本机客户端使用。局域网访客走独立的联机端口。
 
 发送函数返回时对方可能尚未处理消息。需要结果时，请先监听回复事件，再发送请求。参数必须是可序列化为 JSON 的字典。接收方得到独立副本，来源填写发送方的命名空间和系统名。战斗快照、音效和服务端产生的客户端实体通知也经 TCP 投递。本端可取消事件仍同步派发。
 
@@ -333,7 +394,9 @@ class Hud(ClientSystem):
 
 ## 用 JSON 新增植物
 
-以下是独立的 `garden_demo` 包，使用已有的射击组件和弹体。准备两张自己的 PNG，分别放到 `resource_pack/textures/sprout.png` 和 `resource_pack/textures/card.png`。卡面图片需自带费用数字，示例费用为 75。
+以下是独立的 `garden_demo` 包，使用已有的射击组件和弹体。准备两张自己的 PNG，分别放到 `resource_pack/textures/sprout.png` 和 `resource_pack/textures/card.png`。示例的完整卡面图片需自带费用数字，费用为 75。
+
+也可以在客户端实体的 `textures` 中添加 `"portrait": "textures/sprout.png"`。选卡、植物图鉴、花园和战斗卡槽会使用这张头像，种子袋的费用从 `ha:plant.cost` 读取。保留 `card` 供未使用头像的界面调用。僵尸的 `portrait` 用于图鉴左侧头像，右侧展示实体本身。省略头像时植物沿用默认贴图，战斗卡槽仍支持独立卡面，僵尸列表改用缩小的实体。
 
 **`manifest.json`**
 
@@ -390,7 +453,7 @@ entity.ha_fist:radish.name=拳拳萝卜
 entity.ha_fist:radish.description=挥拳攻击同排前方最近的地面敌人，每拳造成 85 点伤害。
 ```
 
-第一个等号分隔键值。支持 UTF-8 BOM、`##` 注释、制表符加 `#` 的行尾注释和 `\n` 换行。按模组加载顺序合并，后加载包中的同名键覆盖先前值。缺少名称时显示完整标识符，缺少简介时图鉴留空。选卡时把指针移到任一卡片即可看名称与简介。图鉴依次展示初始植物、各关卡的奖励植物和其余已注册植物，重复项只显示一次。
+第一个等号分隔键值。支持 UTF-8 BOM、`##` 注释、制表符加 `#` 的行尾注释和 `\n` 换行。按模组加载顺序合并，后加载包中的同名键覆盖先前值。缺少名称时显示完整标识符，缺少简介时图鉴留空。选卡时把指针移到任一卡片即可看名称与简介。图鉴按资源包设置的顺序展示已注册植物，重复项只显示一次。
 
 客户端和服务端都可以调用 `CreateGame(levelId).GetChinese(key)`。参数和返回值均为 `str`，找不到译文时原样返回键。C# 按加载顺序合并各包的语言文件，Python 通过组件接口查询内存中的译文。编辑语言文件后重新进入关卡即可刷新。
 
@@ -509,7 +572,7 @@ current = query.Get(key)
 | `ha:health` | `value` 初始血量，运行时保存当前血量。植物和敌人需要正数血量。 |
 | `ha:shooter` | `interval` 发射间隔、`projectile` 弹体类型 ID、`direction` 朝向，`burst` 每轮发射数量，默认 1，范围 1 至 8。 |
 | `ha:walker` | `speed` 每秒移动距离、`dps` 每秒伤害。每半秒咬一次。可选 `vault: true`，第一次遇到植物时跳过，落地减速。 |
-| `ha:projectile` | `speed` 每秒移动距离、`damage` 单次命中伤害。可选 `slow` 为命中后减速持续秒数，速度减半。 |
+| `ha:projectile` | `speed` 每秒移动距离、`damage` 单次伤害。命中附加状态时填写 `effect`、`effect_amplifier` 和 `effect_duration`，见[状态效果配置](#状态效果配置) |
 | `ha:blast` | `delay` 等待秒数、`damage` 伤害、`radius` 横向半径、`rows` 上下各影响的行数。开启 `trigger` 后等待敌人进入范围再引爆。 |
 | `ha:chomp` | `range` 吞食距离，`digest` 消化秒数。吞食会走正常伤害事件。 |
 | `ha:ignite` | `projectile` 穿过该植物时转化成的弹体类型 ID。 |
@@ -574,7 +637,28 @@ class Producer(serverApi.GetCustomGoalCls()):
 
 ### 原生界面代理
 
-原生布局位于 `Packs/core/resource_pack/ui/main.json`，全名 `ha.main`。这是本项目的 JSON UI 子集。控件数组按顺序绘制，使用 `name`、`type`、`offset`、`size`、`texture`、`text` 等字段。坐标为控件中心，来自左上角的像素偏移。按钮命中区域跟随控件中心和大小。卡槽、进度条以及弹窗的显示逻辑由 C# 处理。
+资源包的 `ui/_ui_defs.json` 登记各界面文件。主菜单用 `ha.home`，选卡用 `ha.seeds`，图鉴的目录和分册分别用 `ha.book`、`ha.plants` 和 `ha.zombies`。战斗界面和暂停面板共用 `ha.main`。主菜单场景不启动 Python，下面的代理示例用于战斗界面。
+
+本项目实现了基岩版 JSON UI 的一部分。控件按 `controls` 中的顺序绘制，名称写在对象的键上。`@ha.button` 从 `common.json` 引用模板，实例字段覆盖模板字段，`$caption` 传入标题。画布为 1067 × 600，`anchor_from` 指定父面板锚点，`anchor_to` 指定控件锚点。`offset` 和 `size` 使用逻辑像素。图片可用 `uv` 和 `uv_size` 从图集左上角裁剪。
+
+```json
+{
+  "back@ha.button": {
+    "offset": [989, 32],
+    "size": [141, 55],
+    "$caption": "返回",
+    "font_size": 19,
+    "sound_name": "buttonClick",
+    "button_mappings": [
+      {"from_button_id": "button.menu_select", "to_button_id": "ha.back", "mapping_type": "pressed"}
+    ]
+  }
+}
+```
+
+菜单按钮使用第一个映射的 `to_button_id`，动作由 C# 定义。屏幕的 `$music` 和按钮的 `sound_name` 对应 `Assets/Resources/Garden` 下不带扩展名的音频资源名。种子、关卡和图鉴列表用 `grid`，动态预览用 `custom` 和 `renderer`，具体渲染和数据源见 `GardenMenu.cs`。
+
+`home.json` 的 `hit_polygon` 记录相对按钮中心的轮廓点。墓碑的点击检测和悬停描边使用同一组顶点。`plants.json` 的 `item_order` 指定优先展示的卡片顺序，其余已注册卡片自动排在后面。右侧展示语言文件中的 `entity.<标识符>.description` 和可选的 `entity.<标识符>.guide`。例如 `entity.core:flower.guide` 只用于图鉴，选卡提示仍使用简短的简介。
 
 在客户端系统的构造函数中调用 `clientApi.GetNativeScreenManagerCls().instance().RegisterScreenProxy("ha.main", "scripts.hud.GardenProxy")`，在同一模组的 `behavior_pack/scripts/hud.py` 内定义代理。
 
@@ -592,13 +676,25 @@ class GardenProxy(clientApi.GetUIScreenProxyCls()):
 
 `RegisterScreenProxy` 注册成功返回 True，重复或无效注册返回 False。`UnRegisterScreenProxy(screenName, proxyClassName)` 取消后续创建。每局重新创建代理，依次调用 `OnCreate()`、每个渲染帧的 `OnTick()` 和关闭前的 `OnDestroy()`。旧控件在重开后失效。找不到控件时 `GetBaseUIControl` 返回 None。支持 `SetVisible`、`SetPosition`、`SetSize`、标签或按钮的 `SetText`、图片或按钮的 `SetSprite`。贴图传原生 textures 下的文件名，不带扩展名。常用路径包括 `/sun`、`/card0` 至 `/card4`、`/shovel`、`/wave`、`/speed`、`/pause`、`/continue` 和 `/restart`。自定义叠加绘制仍可使用 `GameRenderAfterEvent`。
 
+## 禅境花园和战斗画面
+
+在主界面点击浇水壶进入 `ha.zen`。`ui/zen.json` 中的 `points` 按 1067 × 600 的界面逻辑坐标定义 32 个花架的中心。点击左右箭头选择已解锁的植物，可以摆放、移动、交换、浇水或收起。第一次打开时按解锁列表预览盆栽，操作后写入本地 SQLite 的 `Garden.Greenhouse`。水滴标记保留五分钟。花园目前是展示与养护界面，摆放不消耗对局阳光，浇水不产生收益。
+
+主菜单和选卡的声音开关在本次运行中有效。选卡区每页八列六行，顶部十格中最多五格用于当前卡组，其余显示锁定。已选植物可以在顶部或候选区取消，选卡时打开图鉴再返回会保留当前选择。
+
+拾取阳光时服务端先更新余额，再发送内置系统消息 `GardenSunCollectedEvent`。客户端按 `ha.main` 的 `bank` 和 `sun` 位置播放 0.42 秒的收集动画。僵尸的 `ha:walker.speed` 单位为逻辑像素每秒，每格宽 80 像素。服务端将啃咬时间写入快照，客户端用 `zombie_eat.json` 的分层关键帧插值，攻击伤害仍由服务端计算。
+
 ## 白天篇与关前选卡
 
 在 Unity 中打开 `Assets/Scenes/GardenMenu.unity` 进入主界面。直接运行 `MorningGarden.unity` 时保留独立的调试关。主菜单从 `Packs/core/behavior_pack/day.json` 读取关卡。每关配置 `identifier` 唯一标识符、`rewards.unlock_plants` 通关奖励、`rows` 开放行、`sun` 初始阳光、`plants` 初始布阵和 `waves` 出怪表。行列均从 0 开始，时间以开战后的秒数计算。白天篇通关进度保存在本机 SQLite 的 `Garden.Day.Wins`。
 
+服务端 `GardenOutcome.cs` 读取 `day.json` 或 `morning.json`。每条记录按 `[开战后秒数, 行号, 敌人标识符, 可选横坐标]` 排列，默认横坐标为 1010。时间按整关递增或相等，同时到期的条目按文件顺序处理。简写 `walker` 对应 `core:walker`，带命名空间的标识符原样使用。
+
+布阵后先处理零秒出怪。开始战斗后每秒推进 30 个逻辑步，暂停时停止，重开时清空进度。C# 到时创建实体，派发 `ServerSpawnMobEvent`。取消会消耗该条目。其余实体先挂接 Python 行为，再派发 `AddEntityServerEvent` 并经 TCP 通知客户端。波次进度由 C# 写入快照。
+
 从主菜单选择“载入 Mod ZIP”，选择根目录或唯一一级目录包含 `manifest.json` 的压缩包。确认信任后安装到数据目录下的 `Mods/<namespace>`，同名目录不会覆盖。每包最多 4096 项，单文件最大 32 MiB，解压总量不超过 128 MiB。安装时校验静态配置，进入关卡时才执行脚本。Python 拥有本机用户权限，仅安装可信来源的模组。
 
-模组在清单的 `cards` 中声明植物标识符，资源包为对应实体提供 `textures.default` 和 `textures.card`。使用图集时可在图片路径末尾添加 `#左,上,宽,高`，单位是像素。模组卡可以在关前选卡中翻页查找，最多携带五张。点击已选卡取消，选满后点击新卡替换第 5 张。进入关卡后，按 1 至 5 选种，S 切换铲子，右键取消，空格或 Esc 暂停。
+模组在清单的 `cards` 中声明植物标识符，资源包为对应实体提供 `textures.default` 和 `textures.card`。使用图集时可在图片路径末尾添加 `#左,上,宽,高`，单位是像素。模组卡可以在关前选卡中翻页查找，最多携带五张。点击已选卡取消，选满后需要先移除再换卡。可用卡不足五张时，带齐已有卡即可开始。进入关卡后，按 1 至 5 选种，S 切换铲子，右键取消，空格或 Esc 暂停。
 
 ```python
 game = serverApi.GetEngineCompFactory().CreateGame(serverApi.GetLevelId())
@@ -669,6 +765,34 @@ C# 管理选种、冷却、格子占用、扣费及铲除。模组可通过 [`Pl
 | `world.Remove(unit)` | 移除实例对象并发送事件。 |
 | `world.DropSun(x, y, amount, target)` | 生成可收集阳光。最后一个参数是落点的纵坐标。 |
 
+## 局域网协作种植
+
+1. 房主进入对局，在左下角查看端口和关卡 ID，例如 `0-7C9E5856`。关卡 ID 仅在本场景的对局期间有效，请以实际显示为准
+2. 访客从主界面打开「加入对局」，填写房主显示的端口和关卡 ID。同一局域网可将 IP 留空，广播被拦截时直接填写房主 IPv4 地址
+3. 双方使用相同版本和模组。握手只比较模组、实体和状态效果目录摘要，不检查全部文件内容，不传输代码、资源或存档
+4. 访客从当前卡组独立选卡并点击草坪。房主的战斗进程检查状态、开放行、占位、共享阳光与冷却。抢种同一格时只会成功扣费一次。暂停全局、铲除、重开和关卡进度由房主控制
+
+游戏启动时监听系统分配的 IPv4 TCP 端口，进入对局且有快照后才允许加入。同号 UDP 只用于局域网查找，战斗状态和种植请求使用 TCP。未加密的关卡 ID 用于匹配对局，不能验证房主身份。请在可信网络中使用，不要把端口映射到公网。
+
+房主的本机战斗连接独立保留。访客只能在自己的客户端运行脚本，无法使用房主的脚本控制台或通过访客连接转发任意模组事件。访客暂停菜单不会暂停房主的战斗。
+
+| 时机 | 服务端事件 | 玩家字段 |
+| --- | --- | --- |
+| 访客客户端就绪 | `AddServerPlayerEvent`，随后是 `ClientLoadAddonsFinishServerEvent` | `id`、`playerId` |
+| 种植前后 | `PlantBeforeEvent`、`PlantAfterEvent` | `playerId` |
+| 访客断开 | `PlayerIntendLeaveServerEvent`，随后是 `DelServerPlayerEvent` | `playerId`、`id` |
+
+`GetPlayerList()` 包含房主 `local:1` 和已加入的访客，例如 `guest:1`。客户端使用 `GetLocalPlayerId()` 获取自己的编号，使用 `GetLevelId()` 获取本局编号。访客重连会获得新编号。
+
+## 对局 Python 控制台
+
+所有版本均可在对局暂停页点击 `>_ 脚本`。每次进入战斗场景后首次打开时需确认风险提示。选择客户端或服务端，输入多行代码后点击「运行代码」或按 Ctrl + Enter。Esc 返回暂停页。
+
+- 客户端预置 `clientApi`，服务端预置 `serverApi`，双端各自提供 `levelId` 和 `CompFactory`。单个表达式会直接显示结果，多行语句用 `print` 输出
+- 每端单独保存草稿、上次输出和变量，持续到本次战斗进程结束。清空输出不会清除变量。执行结果包含标准输出、标准错误、日志和异常堆栈
+- 当前会话使用本机已认证的 TCP 连接。客户端代码留在 Unity 进程，服务端代码在独立战斗进程执行。只输入可信代码，脚本拥有该端的本机权限，对存档或实体的改动不会自动撤销
+- 输入上限为 8192 个字符，普通输出保留前 8192 个字符。Python 跟踪器尝试在 3 秒后中断长循环，无法抢占阻塞的原生调用。不要在控制台运行 `time.sleep` 或等待外部输入
+
 ## 日志与排错
 
 模组入口导入前已安装标准输出和 Python 根日志处理器。直接使用 `print("阳光", amount)` 或 `logging.getLogger(__name__)` 即可在 Unity Console 查看。无需调用 `basicConfig`。默认记录 DEBUG 及以上级别，工作线程的完整日志在主线程下一帧转发。未换行的输出可用 `print(..., flush=True)` 立即提交。
@@ -687,7 +811,40 @@ C# 管理选种、冷却、格子占用、扣费及铲除。模组可通过 [`Pl
 - 出现 `Mod load failed, returning to core pack` 表示启动加载时发生异常，本次会跳过全部外部包，重新加载内置包。运行过程中回调抛错可能中断游戏更新。先查日志中的 Python 回溯。
 - 当前加载器按启动时的目录读取文件。修改后需要重新启动。暂未提供脚本热重载或依赖版本解析接口。
 - 目前敌人使用共用的分层骨骼，支持 `textures.hat`。部分植物形变和弹体尺寸由 `view.py` 按内置 ID 判断。自定义敌人的 `textures.default` 无法直接换掉整套骨骼。
-- 内置关卡 `morning.json` 的初始植物和波次条目会自动补 `core:`。外部敌人可在脚本中用 `world.Create("garden_demo:runner", 2, 1010)` 生成，前提是已定义对应实体。
+- 初始布阵中的植物名使用内置简写。波次表允许填写完整的模组敌人标识符，脚本也可用 `world.Create("garden_demo:runner", 2, 1010)` 单独生成已注册的敌人。
 - 工程源码相对 `Assets/StreamingAssets/` 可查 `Scripts/sdk.py`、`Scripts/boot.py` 和 `Packs/core/behavior_pack/scripts/` 下的 `server/battle.py`、`server/game.py`、`client/display.py`、`client/view.py`。Windows 包里的对应根目录是 `Garden_Data/StreamingAssets/`。
 
 在项目根目录用 PowerShell 7 运行 `./Tests/NativeEvents/Verify.ps1` 可进行两轮回归。测试调用实际项目的 C# 事件代码、桥接 DLL 和内置 Python，在内存中以模拟输入与音频指令验证事件，不生成游戏包。
+
+## 状态效果配置
+
+每个效果在 `behavior_pack/effects/` 下用一个 JSON 定义。所有包的效果先于抛射物加载。标识符必须唯一，引用未定义效果会导致行为包校验失败。
+
+```json
+{
+  "format_version": "1.0.0",
+  "garden:effect": {
+    "identifier": "ha:frost",
+    "color": [131, 223, 255],
+    "speed_multiplier": 0.5,
+    "particles": 6,
+    "instant_damage": 0
+  }
+}
+```
+
+RGB 三个整数范围 0 到 255，多个效果的颜色逐通道相乘。粒子数为 0 到 32，设为 0 关闭。额外等级从 0 开始，移动、攻击和技能计时倍率为 `speed_multiplier` 的 `amplifier + 1` 次方，最大 16。持续时间按战斗秒数扣减，暂停时不计时。时长为 0 时立即结算 `instant_damage × (amplifier + 1)`，经过伤害事件和免伤处理，不进入效果列表。
+
+冰豌豆命中后减速四秒。取消命中会同时阻止附加效果，取消 [WillAddEffectServerEvent](PvZ-Events.md#willaddeffectserverevent) 只阻止状态，保留原有碰撞伤害。脚本操作见 [CreateEffect](PvZ-Interfaces.md#createeffect)。
+
+```json
+{
+  "ha:projectile": {
+    "speed": 320,
+    "damage": 35,
+    "effect": "ha:frost",
+    "effect_amplifier": 0,
+    "effect_duration": 4
+  }
+}
+```

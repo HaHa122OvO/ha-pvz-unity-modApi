@@ -1,12 +1,16 @@
 # Native runtime and dependencies
 
+Rebuild both libraries together after a change to the native signatures. Restart an editor that has already loaded the old DLLs. The interpreter starts through `garden_start_typed`. Local calls and events exchange typed objects under the interpreter lock.
+
 [简体中文](Runtime.md) · **English** · [Modding guide](../Docs/PvZ-ModAPI.en.md)
 
 The project includes Windows x64 and Android ARM64 libraries. Mod authors can use the supplied bridge.
 
 ## Windows x64
 
-The game embeds [CPython 3.13](../Assets/StreamingAssets/Runtime/win-x64/LICENSE.txt). The host handles `import sqlite3`, so normal mod calls do not load `_sqlite3.pyd`. To rebuild the bridge, set `PYTHON_SDK` to the Python SDK directory and run `Native/build.cmd` from a Visual Studio x64 developer shell. The script defaults to `C:\Python313`. Close editors holding the old DLL before replacing it.
+The game embeds [CPython 3.13](../Assets/StreamingAssets/Runtime/win-x64/LICENSE.txt). Keep the matching `DLLs/unicodedata.pyd` beside `stdlib.zip` so tracebacks can measure the width of Chinese characters. The host handles `import sqlite3`, so normal mod calls do not load `_sqlite3.pyd`. To rebuild the bridge, set `PYTHON_SDK` to the Python SDK directory and run `Native/build.cmd` from a Visual Studio x64 developer shell. The script defaults to `C:\Python313`. Close editors holding the old DLL before replacing it.
+
+Use `Native/build.cmd api` to rebuild only `GardenApi.dll` from `Native/Pvz.c`. The Android script also builds `libGardenApi.so` and accepts `-ApiOnly`.
 
 ## Android ARM64
 
@@ -24,11 +28,13 @@ Use [sqlite-net 1.6.292](https://www.nuget.org/packages/sqlite-net/1.6.292), SHA
 csc -target:library -optimize -deterministic -nostdlib -r:<Unity>/Editor/Data/NetStandard/ref/2.1.0/netstandard.dll -out:Assets/Plugins/SQLiteNet.dll SQLite.cs
 ```
 
-Use [SQLitePCLRaw.lib.e_sqlite3 3.53.3](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/3.53.3), SHA-256 `72cb724779218e024833a21e2903c795a9e90c0bfa01520f27990c36413f32d4`. For win-x64 and android-arm64 name the native libraries sqlite3.dll and libsqlite3.so respectively. Both platforms invoke the same binding through `mod.common.sqlite → _unity.Call → GardenSqlite → SQLiteNet.dll`.
+Use [SQLitePCLRaw.lib.e_sqlite3 3.53.3](https://www.nuget.org/packages/SQLitePCLRaw.lib.e_sqlite3/3.53.3), SHA-256 `72cb724779218e024833a21e2903c795a9e90c0bfa01520f27990c36413f32d4`. For win-x64 and android-arm64 name the native libraries sqlite3.dll and libsqlite3.so respectively. Both platforms invoke the same binding through `mod.common.sqlite → pvz.storage.SQLite → GardenSqlite → SQLiteNet.dll`.
 
 ## Networking and checks
 
-GardenTransport listens on an ephemeral loopback port and closes the listener after the handshake. Client and server share one process. Only load trusted mods.
+The host starts the combat server in a separate process. Its private loopback listener closes after the handshake. GardenLan maintains a separate IPv4 port for [LAN co-op planting](../Docs/PvZ-ModAPI.en.md#lan-co-op-planting). Guests run only the client. Only load trusted mods.
+
+Build the test host with `dotnet build Server/GardenServer.csproj -c Release`. Run `./Tests/NativeEvents/Verify.ps1 -Tcp` to test both interpreters and `./Tests/NativeEvents/Verify.ps1 -Lan` to test discovery, direct joins, session checks, guest events, shared planting and command isolation.
 
 From the project root run `./Tests/NativeEvents/Verify.ps1` with PowerShell 7 on Windows. The test uses an embedded interpreter and temporary SQLite databases. Optionally pass `-RadishPack <path-to-ha_fist>` for the separate animation regression.
 

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <DefineConstants>$(DefineConstants);GARDEN_SERVER</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)'=='linux-bionic-arm64'">
+    <OutputType>Library</OutputType>
+    <DefineConstants>$(DefineConstants);UNITY_ANDROID</DefineConstants>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Assets/Garden/Garden*.cs"
+      Exclude="../Assets/Garden/GardenHost.cs;../Assets/Garden/GardenMenu.cs;../Assets/Garden/GardenAudio.cs;../Assets/Garden/GardenAndroid.cs;../Assets/Garden/GardenFilePicker.cs;../Assets/Garden/GardenScreen.cs;../Assets/Garden/GardenZip.cs;../Assets/Garden/GardenPeer.cs" />
+    <Reference Include="SQLiteNet" HintPath="../Assets/Plugins/SQLiteNet.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

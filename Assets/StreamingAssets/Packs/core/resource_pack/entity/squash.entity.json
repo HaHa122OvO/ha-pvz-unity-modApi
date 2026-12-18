@@ -5,7 +5,8 @@
       "identifier": "core:squash",
       "textures": {
         "default": "textures/squash0.png",
-        "card": "textures/SquashSlot.png"
+        "card": "textures/SquashSlot.png",
+        "portrait": "textures/seed_cached_17.png#17,16,85,85"
       },
       "animations": {
         "idle": "animation.core.squash.idle"

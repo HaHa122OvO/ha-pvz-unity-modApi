@@ -8,89 +8,20 @@
 #define EXPORT __attribute__((visibility("default")))
 #endif
 
-// frame operations: image, label, sound, log, exception
+/** 传递绘图、音频和日志参数，文本由解释器在回调期间持有 */
 typedef void (*Dispatch)(int, const char *, float, float, float, float, float, uint32_t);
-static Dispatch dispatch;
-static PyThreadState *owner;
-static PyThreadState *server;
-static unsigned long server_id;
-
-// 只在 Python 持有解释器锁时设置或清除服务端线程
-static PyObject *bind_server(PyObject *self, PyObject *enable) {
-    PyThreadState *current = PyThreadState_Get();
-    if (enable == Py_True && !server && current != owner) {
-        server = current;
-        server_id = PyThread_get_thread_ident();
-    } else if (enable == Py_False && current == server) {
-        server = NULL;
-        server_id = 0;
-    } else {
-        return PyErr_Format(PyExc_RuntimeError, "Invalid server thread binding");
-    }
-    Py_RETURN_NONE;
-}
-
-// 供托管层区分 Unity 线程和已登记的服务端线程
-EXPORT int garden_server_thread(void) {
-    return server_id != 0 && server_id == PyThread_get_thread_ident();
-}
-
-static int engine_thread(void) {
-    PyThreadState *current = PyThreadState_Get();
-    return current == owner || current == server;
-}
-// A command returns at most eight numbers, copied before Python receives them.
+/** 每次实体命令最多返回八个数值 */
 typedef int (*EntityCall)(int, int, double, double, double, double, double *);
+/** 持有解释器锁后调用宿主，将当前事件句柄转换为 Python 新引用 */
+typedef PyObject *(*HostCall)(const char *, void *);
+static Dispatch dispatch;
 static EntityCall entities;
-typedef int (*ScreenCall)(int, const char *);
-static ScreenCall screen;
-typedef char *(*CatalogCall)(int, const char *);
-static CatalogCall catalog;
-
-// Copy the UTF-8 response before handing the allocation back to the managed host.
-static PyObject *catalog_query(int op, PyObject *args) {
-    const char *data = "";
-    if (op == 2 || op == 4 || op == 5 || op == 7 || op == 8 || op == 11) {
-        if (!PyArg_ParseTuple(args, "s", &data)) return NULL;
-    } else if (!PyArg_ParseTuple(args, "")) return NULL;
-    if (!catalog || !engine_thread())
-        return PyErr_Format(PyExc_RuntimeError, "Catalog calls require an engine thread");
-    char *reply = catalog(op, data);
-    if (!reply) return PyErr_NoMemory();
-    PyObject *result = NULL;
-    if (*reply == '!') PyErr_SetString(PyExc_ValueError, reply + 1);
-    else result = PyUnicode_FromString(reply);
-    catalog(0, reply);
-    if (!result) return NULL;
-    PyObject *json = PyImport_ImportModule("json");
-    PyObject *decoded = json ? PyObject_CallMethod(json, "loads", "O", result) : NULL;
-    Py_XDECREF(json);
-    Py_DECREF(result);
-    return decoded;
-}
-static PyObject *GetModList(PyObject *self, PyObject *args) { return catalog_query(1, args); }
-static PyObject *GetPythonBehaviors(PyObject *self, PyObject *args) { return catalog_query(2, args); }
-static PyObject *GetCardList(PyObject *self, PyObject *args) { return catalog_query(3, args); }
-static PyObject *GetEntityConfig(PyObject *self, PyObject *args) { return catalog_query(4, args); }
-static PyObject *GetClientEntityConfig(PyObject *self, PyObject *args) { return catalog_query(5, args); }
-static PyObject *GetBehaviorBindings(PyObject *self, PyObject *args) { return catalog_query(6, args); }
-static PyObject *GetEntityTypeId(PyObject *self, PyObject *args) { return catalog_query(7, args); }
-static PyObject *GetEntityIdentifier(PyObject *self, PyObject *args) { return catalog_query(8, args); }
-static PyObject *GetEntityCount(PyObject *self, PyObject *args) { return catalog_query(9, args); }
-static PyObject *Hurt(PyObject *self, PyObject *args) { return catalog_query(11, args); }
-static PyObject *UseCorePack(PyObject *self, PyObject *args) { return catalog_query(10, args); }
-static PyObject *screen_call(PyObject *self, PyObject *args) {
-    int op;
-    const char *data;
-    if (!PyArg_ParseTuple(args, "is", &op, &data)) return NULL;
-    if (!screen || PyThreadState_Get() != owner)
-        return PyErr_Format(PyExc_RuntimeError, "UI calls require the main thread");
-    int result = screen(op, data);
-    if (result < 0) return PyErr_Format(PyExc_RuntimeError, "Native UI command %d failed", op);
-    return PyLong_FromLong(result);
-}
+static PyThreadState *owner;
+static unsigned long owner_id;
+static PyObject *event_handler;
 static PyObject *frame;
 
+/** 读取画布坐标、尺寸、附加参数和颜色并同步提交给宿主 */
 static PyObject *emit(PyObject *self, PyObject *args) {
     int operation;
     const char *value;
@@ -99,20 +30,21 @@ static PyObject *emit(PyObject *self, PyObject *args) {
     if (!PyArg_ParseTuple(args, "isfffffI", &operation, &value, &x, &y,
                           &width, &height, &detail, &rgba)) return NULL;
     if (!dispatch || PyThreadState_Get() != owner)
-        return PyErr_Format(PyExc_RuntimeError, "Unity calls require the main thread");
+        return PyErr_Format(PyExc_RuntimeError, "%s", "仅允许引擎主线程提交显示命令");
     dispatch(operation, value, x, y, width, height, detail, rgba);
     Py_RETURN_NONE;
 }
 
+/** 执行数值实体命令并将宿主栈缓冲区复制为 Python 元组 */
 static PyObject *entity(PyObject *self, PyObject *args) {
     int op, id = 0;
     double a = 0, b = 0, c = 0, d = 0, result[8] = {0};
     if (!PyArg_ParseTuple(args, "i|idddd", &op, &id, &a, &b, &c, &d)) return NULL;
-    if (!entities || !engine_thread())
-        return PyErr_Format(PyExc_RuntimeError, "Entity calls require an engine thread");
+    if (!entities || PyThreadState_Get() != owner)
+        return PyErr_Format(PyExc_RuntimeError, "%s", "仅允许引擎线程执行实体命令");
     int n = entities(op, id, a, b, c, d, result);
     if (n < 0 || n > 8)
-        return PyErr_Format(PyExc_RuntimeError, "C# entity command %d failed (id %d)", op, id);
+        return PyErr_Format(PyExc_RuntimeError, "%s %d %s %d", "实体命令", op, "执行失败，编号", id);
     PyObject *values = PyTuple_New(n);
     if (!values) return NULL;
     for (int i = 0; i < n; ++i) {
@@ -123,64 +55,60 @@ static PyObject *entity(PyObject *self, PyObject *args) {
     return values;
 }
 
-// Managed callbacks may arrive from Unity.Update or reenter while a Python API
-// is calling C# on either registered thread.
-static PyObject *event_handler;
+/** 绑定或清除事件接收器，替换时释放旧引用 */
 static PyObject *set_event_handler(PyObject *self, PyObject *handler) {
     if (PyThreadState_Get() != owner)
-        return PyErr_Format(PyExc_RuntimeError, "Binding events requires the main thread");
+        return PyErr_Format(PyExc_RuntimeError, "%s", "仅允许引擎主线程绑定事件");
     if (handler != Py_None && !PyCallable_Check(handler))
-        return PyErr_Format(PyExc_TypeError, "Expected an event callback");
+        return PyErr_Format(PyExc_TypeError, "%s", "事件接收器必须是可调用对象");
     PyObject *next = handler == Py_None ? NULL : Py_NewRef(handler);
     Py_XSETREF(event_handler, next);
     Py_RETURN_NONE;
 }
 
-EXPORT double garden_event(int client, const char *name, const char *payload) {
-    if (!owner || !event_handler) return -1;
+/**
+ * 在宿主线程同步分派事件，支持脚本调用宿主后再次进入同一解释器
+ * @param client 客户端传一，服务端传零
+ * @param name 事件名称
+ * @param data 回调期间有效的托管句柄，无参数时为空
+ * @param convert 将托管事件参数复制为 Python 对象的函数
+ * @return 取消标记或修改后的数值，未处理时返回负一
+ */
+EXPORT double garden_event_value(int client, const char *name, void *data, HostCall convert)
+{
+    if (!owner || !event_handler || PyThread_get_thread_ident() != owner_id) return -1;
     PyGILState_STATE state = PyGILState_Ensure();
     double value = -1;
-    if (engine_thread()) {
-        PyObject *method = Py_NewRef(event_handler);
-        PyObject *reply = PyObject_CallFunction(method, "iss", client, name, payload);
-        Py_DECREF(method);
-        if (reply) {
-            value = PyFloat_AsDouble(reply);
-            Py_DECREF(reply);
-        }
-        if (PyErr_Occurred()) {
-            PyErr_PrintEx(0);
-            value = -1;
-        }
+    PyObject *method = Py_NewRef(event_handler);
+    PyObject *args = convert(NULL, data);
+    PyObject *reply = args ? PyObject_CallFunction(method, "isO", client, name, args) : NULL;
+    Py_XDECREF(args);
+    Py_DECREF(method);
+    if (reply) {
+        value = PyFloat_AsDouble(reply);
+        Py_DECREF(reply);
+    }
+    if (PyErr_Occurred()) {
+        PyErr_PrintEx(0);
+        value = -1;
     }
     PyGILState_Release(state);
     return value;
 }
 
 static PyMethodDef methods[] = {
-    {"BindServer", bind_server, METH_O, "Bind or release the local server thread."},
-    {"SetEventHandler", set_event_handler, METH_O, "Bind the synchronous Unity event receiver."},
-    {"GetModList", GetModList, METH_VARARGS, "Query the managed catalog."},
-    {"GetPythonBehaviors", GetPythonBehaviors, METH_VARARGS, "Query the managed catalog."},
-    {"GetCardList", GetCardList, METH_VARARGS, "Query the managed catalog."},
-    {"GetEntityConfig", GetEntityConfig, METH_VARARGS, "Query the managed catalog."},
-    {"GetClientEntityConfig", GetClientEntityConfig, METH_VARARGS, "Query the managed catalog."},
-    {"GetBehaviorBindings", GetBehaviorBindings, METH_VARARGS, "Query the managed catalog."},
-    {"GetEntityTypeId", GetEntityTypeId, METH_VARARGS, "Query the managed catalog."},
-    {"GetEntityIdentifier", GetEntityIdentifier, METH_VARARGS, "Query the managed catalog."},
-    {"GetEntityCount", GetEntityCount, METH_VARARGS, "Query the managed catalog."},
-    {"Hurt", Hurt, METH_VARARGS, "Apply a tagged hit through the managed combat system."},
-    {"UseCorePack", UseCorePack, METH_VARARGS, "Query the managed catalog."},
-    {"screen", screen_call, METH_VARARGS, "Access the native Unity screen."},
-    {"entity", entity, METH_VARARGS, "Execute one C# entity command."},
-    {"emit", emit, METH_VARARGS, "Submit one Unity presentation command."},
+    {"SetEventHandler", set_event_handler, METH_O, "绑定或释放当前解释器的同步事件接收函数"},
+    {"entity", entity, METH_VARARGS, "执行一条实体命令并返回数值元组"},
+    {"emit", emit, METH_VARARGS, "向宿主提交一条绘制、音频或日志命令"},
     {NULL, NULL, 0, NULL}
 };
 static struct PyModuleDef module = {
-    PyModuleDef_HEAD_INIT, "_unity", NULL, -1, methods
+    PyModuleDef_HEAD_INIT, "_unity", "嵌入式解释器启动与数值命令接口", -1, methods
 };
+/** 创建供启动脚本使用的底层模块 */
 PyMODINIT_FUNC PyInit__unity(void) { return PyModule_Create(&module); }
 
+/** 格式化当前异常并通过宿主日志报告，返回零以中止本次操作 */
 static int failure(void) {
     PyObject *error = PyErr_GetRaisedException();
     PyObject *trace = PyImport_ImportModule("traceback");
@@ -188,7 +116,7 @@ static int failure(void) {
     PyObject *empty = PyUnicode_FromString("");
     PyObject *message = lines ? PyUnicode_Join(empty, lines) : (error ? PyObject_Str(error) : NULL);
     const char *text = message ? PyUnicode_AsUTF8(message) : NULL;
-    dispatch(4, text ? text : "Python startup failed", 0,0,0,0,0,0);
+    dispatch(4, text ? text : "脚本执行失败", 0,0,0,0,0,0);
     Py_XDECREF(message);
     Py_XDECREF(empty);
     Py_XDECREF(lines);
@@ -198,6 +126,7 @@ static int failure(void) {
     return 0;
 }
 
+/** 将 UTF-8 目录追加到解释器的模块搜索路径并释放临时缓冲区 */
 static PyStatus add_path(PyConfig *config, const char *utf8) {
     wchar_t *path = Py_DecodeLocale(utf8, NULL);
     if (!path) return PyStatus_NoMemory();
@@ -206,14 +135,19 @@ static PyStatus add_path(PyConfig *config, const char *utf8) {
     return result;
 }
 
-EXPORT int garden_start(Dispatch handler, const char *library, const char *scripts,
-                        EntityCall callback, ScreenCall ui, CatalogCall definitions) {
+/**
+ * 初始化隔离解释器并执行本端脚本入口
+ * @param handler 绘制、音频和日志回调
+ * @param library 标准库压缩包路径
+ * @param scripts 当前进程的脚本目录
+ * @param callback 实体命令回调
+ * @return 成功取得帧函数返回一，失败返回零
+ */
+EXPORT int garden_start_typed(Dispatch handler, const char *library, const char *scripts, EntityCall callback) {
     static int registered;
     if (Py_IsInitialized()) return 0;
     dispatch = handler;
     entities = callback;
-    screen = ui;
-    catalog = definitions;
     if (!registered) {
         if (PyImport_AppendInittab("_unity", PyInit__unity) < 0) return 0;
         registered = 1;
@@ -232,10 +166,11 @@ EXPORT int garden_start(Dispatch handler, const char *library, const char *scrip
     if (!PyStatus_Exception(status)) status = Py_InitializeFromConfig(&config);
     PyConfig_Clear(&config);
     if (PyStatus_Exception(status)) {
-        dispatch(4, status.err_msg ? status.err_msg : "Invalid Python runtime",0,0,0,0,0,0);
+        dispatch(4, status.err_msg ? status.err_msg : "解释器初始化失败",0,0,0,0,0,0);
         return 0;
     }
     owner = PyThreadState_Get();
+    owner_id = PyThread_get_thread_ident();
     PyObject *boot = PyImport_ImportModule("boot");
     if (boot) frame = PyObject_CallMethod(boot, "Start", NULL);
     Py_XDECREF(boot);
@@ -244,6 +179,14 @@ EXPORT int garden_start(Dispatch handler, const char *library, const char *scrip
     return ok;
 }
 
+/**
+ * 恢复当前解释器线程并执行一帧
+ * @param dt 自上次更新经过的秒数
+ * @param x 指针横坐标
+ * @param y 指针纵坐标
+ * @param key 输入动作编号，负一表示退出
+ * @return 帧函数执行成功返回一，失败返回零
+ */
 EXPORT int garden_frame(float dt, float x, float y, int key) {
     if (!frame) return 0;
     PyEval_RestoreThread(owner);
@@ -254,17 +197,15 @@ EXPORT int garden_frame(float dt, float x, float y, int key) {
     return ok;
 }
 
+/** 清除脚本持有的引用并关闭本端解释器 */
 EXPORT void garden_stop(void) {
     if (!owner) return;
     PyEval_RestoreThread(owner);
-    server = NULL;
-    server_id = 0;
+    owner_id = 0;
     Py_CLEAR(event_handler);
     Py_CLEAR(frame);
     owner = NULL;
     Py_FinalizeEx();
     dispatch = NULL;
     entities = NULL;
-    screen = NULL;
-    catalog = NULL;
 }

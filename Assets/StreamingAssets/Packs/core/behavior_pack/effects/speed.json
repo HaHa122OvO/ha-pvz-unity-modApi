@@ -1,0 +1,14 @@
+{
+  "format_version": "1.0.0",
+  "garden:effect": {
+    "identifier": "speed",
+    "color": [
+      180,
+      240,
+      255
+    ],
+    "speed_multiplier": 1.2,
+    "particles": 4,
+    "instant_damage": 0
+  }
+}

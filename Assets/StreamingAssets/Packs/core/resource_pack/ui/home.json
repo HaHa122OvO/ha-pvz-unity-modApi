@@ -1,0 +1,478 @@
+{
+  "namespace": "ha",
+  "home": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "yard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/SelectorCN.png",
+          "uv": [
+            72,
+            0
+          ],
+          "uv_size": [
+            911,
+            500
+          ]
+        }
+      },
+      {
+        "adventure@ha.art_button": {
+          "offset": [
+            817.0,
+            107.4
+          ],
+          "size": [
+            354.9,
+            159.6
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "graveButtonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.adventure",
+              "mapping_type": "pressed"
+            }
+          ],
+          "hit_polygon": [
+            [
+              -177.5,
+              -41.4
+            ],
+            [
+              -110.7,
+              -45.0
+            ],
+            [
+              -96.7,
+              -67.8
+            ],
+            [
+              -40.5,
+              -79.8
+            ],
+            [
+              36.8,
+              -73.8
+            ],
+            [
+              75.5,
+              -53.4
+            ],
+            [
+              89.5,
+              -31.8
+            ],
+            [
+              177.4,
+              -17.4
+            ],
+            [
+              169.2,
+              72.6
+            ],
+            [
+              157.5,
+              79.8
+            ],
+            [
+              -177.5,
+              30.6
+            ]
+          ],
+          "locked": false
+        }
+      },
+      {
+        "mini@ha.art_button": {
+          "offset": [
+            808.1,
+            218.4
+          ],
+          "size": [
+            339.7,
+            139.2
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "unable",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.mini",
+              "mapping_type": "pressed"
+            }
+          ],
+          "hit_polygon": [
+            [
+              -169.8,
+              -69.6
+            ],
+            [
+              169.9,
+              -16.8
+            ],
+            [
+              155.8,
+              69.6
+            ],
+            [
+              -165.1,
+              12.0
+            ]
+          ],
+          "locked": true
+        }
+      },
+      {
+        "puzzle@ha.art_button": {
+          "offset": [
+            799.4,
+            307.2
+          ],
+          "size": [
+            308.0,
+            132.0
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "unable",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.puzzle",
+              "mapping_type": "pressed"
+            }
+          ],
+          "hit_polygon": [
+            [
+              -154.0,
+              -66.0
+            ],
+            [
+              154.0,
+              -12.0
+            ],
+            [
+              137.6,
+              66.0
+            ],
+            [
+              -151.7,
+              7.2
+            ]
+          ],
+          "locked": true
+        }
+      },
+      {
+        "survival@ha.art_button": {
+          "offset": [
+            788.2,
+            388.8
+          ],
+          "size": [
+            285.7,
+            134.4
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "unable",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.survival",
+              "mapping_type": "pressed"
+            }
+          ],
+          "hit_polygon": [
+            [
+              -140.5,
+              -67.2
+            ],
+            [
+              142.9,
+              -3.6
+            ],
+            [
+              130.1,
+              67.2
+            ],
+            [
+              -142.8,
+              0.0
+            ]
+          ],
+          "locked": true
+        }
+      },
+      {
+        "levels@ha.board": {
+          "offset": [
+            132,
+            508
+          ],
+          "size": [
+            235,
+            46
+          ],
+          "$caption": "选择关卡",
+          "font_size": 19,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.levels",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "import@ha.board": {
+          "offset": [
+            132,
+            560
+          ],
+          "size": [
+            246,
+            46
+          ],
+          "$caption": "#import",
+          "font_size": 17,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.import",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "book@ha.art_button": {
+          "offset": [
+            440,
+            529
+          ],
+          "size": [
+            103,
+            110
+          ],
+          "$caption": "",
+          "font_size": 19,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.book",
+              "mapping_type": "pressed"
+            }
+          ],
+          "texture": "textures/MenuCN.png",
+          "uv": [
+            255,
+            473
+          ],
+          "uv_size": [
+            144,
+            145
+          ],
+          "hover_texture": "textures/MenuCN.png",
+          "hover_uv": [
+            654,
+            511
+          ],
+          "hover_uv_size": [
+            144,
+            147
+          ]
+        }
+      },
+      {
+        "shop@ha.art_button": {
+          "offset": [
+            582,
+            530
+          ],
+          "size": [
+            137,
+            94
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "unable",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.shop",
+              "mapping_type": "pressed"
+            }
+          ],
+          "locked": true
+        }
+      },
+      {
+        "options@ha.art_button": {
+          "offset": [
+            850,
+            532
+          ],
+          "size": [
+            87,
+            64
+          ],
+          "$caption": "选项",
+          "font_size": 19,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.options",
+              "mapping_type": "pressed"
+            }
+          ],
+          "color": "422512ff"
+        }
+      },
+      {
+        "help@ha.art_button": {
+          "offset": [
+            933,
+            550
+          ],
+          "size": [
+            72,
+            63
+          ],
+          "$caption": "帮助",
+          "font_size": 18,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.help",
+              "mapping_type": "pressed"
+            }
+          ],
+          "color": "422512ff"
+        }
+      },
+      {
+        "quit@ha.art_button": {
+          "offset": [
+            1012,
+            551
+          ],
+          "size": [
+            82,
+            63
+          ],
+          "$caption": "",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.quit",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "zen@ha.art_button": {
+          "offset": [
+            308,
+            529
+          ],
+          "size": [
+            103,
+            108
+          ],
+          "$caption": "",
+          "font_size": 19,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.zen",
+              "mapping_type": "pressed"
+            }
+          ],
+          "texture": "textures/MenuCN.png",
+          "uv": [
+            1487,
+            553
+          ],
+          "uv_size": [
+            132,
+            132
+          ],
+          "hover_texture": "textures/MenuCN.png",
+          "hover_uv": [
+            1617,
+            551
+          ],
+          "hover_uv_size": [
+            133,
+            133
+          ]
+        }
+      },
+      {
+        "join@ha.board": {
+          "offset": [
+            132,
+            456
+          ],
+          "size": [
+            235,
+            46
+          ],
+          "$caption": "加入对局",
+          "font_size": 19,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.join",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "notice": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            537,
+            392
+          ],
+          "size": [
+            531,
+            42
+          ],
+          "renderer": "notice"
+        }
+      }
+    ]
+  }
+}

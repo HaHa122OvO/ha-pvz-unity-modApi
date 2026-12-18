@@ -5,7 +5,8 @@
       "identifier": "core:bucket",
       "textures": {
         "default": "textures/Zombie_body.png",
-        "hat": "textures/Zombie_bucket1.png"
+        "hat": "textures/Zombie_bucket1.png",
+        "portrait": "textures/zombie_cached_4.png#37,29,79,79"
       },
       "animations": {},
       "hatPlacement": [

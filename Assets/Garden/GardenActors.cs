@@ -8,7 +8,13 @@ using Newtonsoft.Json.Linq;
 internal static partial class GardenEntities
 {
     static readonly Dictionary<int,Unit> clientActors = new Dictionary<int,Unit>();
-    /// <summary>校验 JSON 数值，拒绝布尔、非数值和无穷大</summary>
+
+    /// <summary>
+    /// 校验 JSON 数值，拒绝布尔、非数值和无穷大
+    /// </summary>
+    /// <param name="t">待解析的数值</param>
+    /// <param name="v">解析成功时输出的有限数值</param>
+    /// <returns>输入是否为有效数值</returns>
     internal static bool Scalar(JToken t,out double v)
     {
         v = 0;
@@ -17,7 +23,13 @@ internal static partial class GardenEntities
         return !double.IsNaN(v) && !double.IsInfinity(v);
     }
 
-    /// <summary>读取画布坐标 (x, y)，坐标原点位于左上角，向右和向下为正</summary>
+    /// <summary>
+    /// 读取画布坐标 (x, y)，坐标原点位于左上角，向右和向下为正
+    /// </summary>
+    /// <param name="t">包含横纵坐标的数组</param>
+    /// <param name="x">解析出的横坐标</param>
+    /// <param name="y">解析出的纵坐标</param>
+    /// <returns>两个坐标是否均为有效数值</returns>
     internal static bool Point(JToken t,out double x,out double y)
     {
         x=y=0;
@@ -25,7 +37,13 @@ internal static partial class GardenEntities
             && Math.Abs(x)<=1000000 && Math.Abs(y)<=1000000;
     }
 
-    /// <summary>按实例编号查找实体，服务端不可访问纯客户端实例，客户端仅能访问已可见的实体</summary>
+    /// <summary>
+    /// 按实例编号查找实体，服务端不可访问纯客户端实例，客户端仅能访问已可见的实体
+    /// </summary>
+    /// <param name="key">待查询的实体编号</param>
+    /// <param name="client">是否按客户端可见范围查找</param>
+    /// <param name="u">查找到的实体实例</param>
+    /// <returns>当前端是否可以访问该实体</returns>
     static bool Lookup(JToken key,bool client,out Unit u)
     {
         u=null;
@@ -37,7 +55,13 @@ internal static partial class GardenEntities
 
     internal static double PointerX, PointerY;
 
-    /// <summary>将位置绑定到战斗实体、客户端实体或本地玩家指针</summary>
+    /// <summary>
+    /// 将位置绑定到战斗实体、客户端实体或本地玩家指针
+    /// </summary>
+    /// <param name="id">实体或本地玩家编号</param>
+    /// <param name="x">目标在画布上的横坐标</param>
+    /// <param name="y">目标在画布上的纵坐标</param>
+    /// <returns>是否找到有效的定位目标</returns>
     internal static bool Anchor(JToken id,out double x,out double y)
     {
         if ((string)id==LocalId) { x=PointerX; y=PointerY; return true; }
@@ -47,10 +71,19 @@ internal static partial class GardenEntities
         return true;
     }
 
-    /// <summary>将画布纵坐标转换为最近的草坪行号</summary>
+    /// <summary>
+    /// 将画布纵坐标转换为最近的草坪行号
+    /// </summary>
+    /// <param name="y">画布纵坐标</param>
+    /// <returns>与该位置对应的行号</returns>
     static int RowAt(double y) => Math.Max(0, Math.Min(4,(int)Math.Floor((y-78.5)/99)));
 
-    /// <summary>验证目标格子，成功后同时更新宿主位置、占位和脚本镜像，目标不可用时不释放原格</summary>
+    /// <summary>
+    /// 验证目标格子，成功后同时更新宿主位置、占位和脚本镜像，目标不可用时不释放原格
+    /// </summary>
+    /// <param name="u">要移动的实体</param>
+    /// <param name="pos">目标位置的二维坐标数组</param>
+    /// <returns>是否成功更新位置和占位</returns>
     static bool Teleport(Unit u, JToken pos)
     {
         if (!Point(pos,out double x,out double y)) return false;
@@ -69,12 +102,26 @@ internal static partial class GardenEntities
         return true;
     }
 
-    /// <summary>返回用于 is_family 过滤的实体分类</summary>
+    /// <summary>
+    /// 返回用于 is_family 过滤的实体分类
+    /// </summary>
+    /// <param name="u">待分类的实体</param>
+    /// <returns>过滤器使用的分类名称</returns>
     static string Family(Unit u) => u.Type.Kind==Kind.Enemy ? "enemy" : u.Type.Kind==Kind.Plant ? "plant" : "projectile";
-    /// <summary>读取当前实例的覆盖配置，未修改过的实例共享只读类型定义</summary>
+
+    /// <summary>
+    /// 读取当前实例的覆盖配置，未修改过的实例共享只读类型定义
+    /// </summary>
+    /// <param name="u">要查询的实体</param>
+    /// <returns>当前实例实际使用的组件配置</returns>
     static JObject Components(Unit u) => u.Overrides ?? (JObject)definitionsByName[Name(u)]["components"];
 
-    /// <summary>按组合过滤器检查候选实体，不识别的条件按不匹配处理</summary>
+    /// <summary>
+    /// 按组合过滤器检查候选实体，不识别的条件按不匹配处理
+    /// </summary>
+    /// <param name="u">待筛选的实体</param>
+    /// <param name="token">单个条件或组合过滤器</param>
+    /// <returns>实体是否满足筛选条件</returns>
     static bool Matches(Unit u,JToken token)
     {
         if (token==null || token.Type==JTokenType.Null) return true;
@@ -107,7 +154,12 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>查询附近、指定类型或矩形范围内的实体，矩形按碰撞盒判断，只接触边界不算相交</summary>
+    /// <summary>
+    /// 查询附近、指定类型或矩形范围内的实体，矩形按碰撞盒判断，只接触边界不算相交
+    /// </summary>
+    /// <param name="op">范围查询方法名</param>
+    /// <param name="a">按方法签名排列的查询中心、范围和筛选条件</param>
+    /// <returns>匹配查询的实体编号集合，无匹配或范围无效时返回空列表</returns>
     static JToken Region(string op,JArray a)
     {
         bool client=(bool)a[0], local=op=="GetEntitiesAroundForClientEntity";
@@ -154,18 +206,23 @@ internal static partial class GardenEntities
         return list;
     }
 
-    /// <summary>创建或删除纯客户端显示实例，它们不进入服务端单位表，不触发战斗或占格</summary>
+    /// <summary>
+    /// 创建或删除纯客户端显示实例，它们不进入服务端单位表，不触发战斗或占格
+    /// </summary>
+    /// <param name="op">客户端实体操作名</param>
+    /// <param name="a">创建所需的类型和位置参数，或待删除的实例编号</param>
+    /// <returns>创建成功返回实例编号，删除或创建失败时返回空引用</returns>
     static JToken LocalActor(string op,JArray a)
     {
         if (op=="DestroyClientEntity")
         {
             if (Lookup(a[0],true,out var old) && clientActors.Remove(old.Id))
-                GardenEvents.Client("LeaveEntityClientEvent",new JObject { ["entityId"]=Id(old.Id),["playerId"]=LocalId });
+                RemovedClient(Id(old.Id));
             return null;
         }
         if (!byName.TryGetValue((string)a[0],out var type) || !Point(a[1],out double x,out double y) ||
             !Scalar(a[2],out double angle)) return null;
-        var u=new Unit { Id=++serial, Type=type, X=x,Y=y,Row=RowAt(y),Angle=angle,Sprite=type.Sprites?.Initial,
+        var u=new Unit { Id=int.MaxValue - ++serial, Type=type, X=x,Y=y,Row=RowAt(y),Angle=angle,Sprite=type.Sprites?.Initial,
             Health=type.Health,MaxHealth=type.Health, Visible=true, Announced=true };
         clientActors.Add(u.Id,u);
         GardenEvents.Client("AddEntityClientEvent", new JObject { ["entityId"]=Id(u.Id),["id"]=Id(u.Id),
@@ -173,7 +230,10 @@ internal static partial class GardenEntities
         return clientActors.ContainsKey(u.Id) ? Id(u.Id) : null;
     }
 
-    /// <summary>绘制客户端专用实体，按画布中心位置和顺时针角度变换</summary>
+    /// <summary>
+    /// 绘制客户端专用实体，按画布中心位置和顺时针角度变换
+    /// </summary>
+    /// <param name="paint">客户端画布绘制回调</param>
     internal static void DrawClientActors(GardenScreen.Painter paint)
     {
         foreach (var u in clientActors.Values)
@@ -183,7 +243,13 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>先在副本上解析整组组件，通过约束校验后再替换实例定义，避免污染同类型其他实例</summary>
+    /// <summary>
+    /// 先在副本上解析整组组件，通过约束校验后再替换实例定义，避免污染同类型其他实例
+    /// </summary>
+    /// <param name="u">要修改的实体</param>
+    /// <param name="op">添加或移除组件及组件组的方法名</param>
+    /// <param name="a">实体编号、组件名称及操作所需的配置</param>
+    /// <returns>是否成功应用全部变更</returns>
     static bool ChangeComponent(Unit u,string op,JArray a)
     {
         if (u.Changing || u.Health<=0 && u.Type.Kind!=Kind.Projectile) return false;
@@ -201,7 +267,7 @@ internal static partial class GardenEntities
                 if (group==null) return false;
                 updates=group;
             }
-            else updates[key]=add ? GardenModApi.Parse((string)a[2]) : new JObject();
+            else updates[key]=add ? a[2] : new JObject();
             foreach (var p in updates.Properties())
             {
                 if (p.Name.StartsWith("python:",StringComparison.Ordinal) || !(p.Value is JObject)) return false;
@@ -226,7 +292,12 @@ internal static partial class GardenEntities
             e is ArgumentException || e is FormatException || e is OverflowException || e is InvalidCastException) { return false; }
     }
 
-    /// <summary>执行实体组件命令，只读结果会通过 JSON 复制给 Python，脚本无法直接修改宿主对象</summary>
+    /// <summary>
+    /// 执行实体组件命令，只读结果按实际类型复制给 Python，脚本无法直接修改宿主对象
+    /// </summary>
+    /// <param name="op">实体组件方法名</param>
+    /// <param name="a">按方法签名排列的实体编号和操作参数</param>
+    /// <returns>对应的查询值或操作结果</returns>
     static JToken ActorCall(string op,JArray a)
     {
         switch (op)

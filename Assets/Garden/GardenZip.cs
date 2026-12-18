@@ -8,7 +8,13 @@ using Newtonsoft.Json.Linq;
 internal static partial class GardenEntities
 {
     // 只解压到新建的临时目录，完整校验后整目录移入 Mods，不覆盖已有模组
-    /// <summary>校验归档路径与容量，在临时目录验证模组后再安装到目标目录</summary>
+    /// <summary>
+    /// 校验归档路径与容量，在临时目录验证模组后再安装到目标目录
+    /// </summary>
+    /// <param name="file">待安装的模组压缩包路径</param>
+    /// <param name="packs">内置模组所在目录</param>
+    /// <param name="extras">用户模组安装目录</param>
+    /// <returns>安装成功的模组命名空间</returns>
     internal static string InstallZip(string file, string packs, string extras)
     {
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(extras)), ".garden-" + Guid.NewGuid().ToString("N"));
@@ -80,7 +86,11 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>检查归档路径片段，拒绝设备名、尾随空格和非法字符</summary>
+    /// <summary>
+    /// 检查归档路径片段，拒绝设备名、尾随空格和非法字符
+    /// </summary>
+    /// <param name="name">待检查的单个路径片段</param>
+    /// <returns>该片段是否含有禁止使用的名称或字符</returns>
     static bool BadPart(string name)
     {
         if (name.Length == 0 || name.EndsWith(".") || name.EndsWith(" ") ||

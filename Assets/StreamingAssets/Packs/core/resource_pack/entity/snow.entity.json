@@ -5,7 +5,8 @@
       "identifier": "core:snow",
       "textures": {
         "default": "textures/Cached.png#383,312,44,50",
-        "card": "textures/SeedAtlas.png#83,55,78,50"
+        "card": "textures/SeedAtlas.png#83,55,78,50",
+        "portrait": "textures/seed_cached_5.png#25,32,67,67"
       },
       "animations": {}
     }

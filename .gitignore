@@ -48,3 +48,7 @@ Thumbs.db
 
 # Imported reference archives at the root, keep embedded runtime ZIPs
 /*.zip
+
+!/Server/GardenServer.csproj
+/Server/bin/
+/Server/obj/

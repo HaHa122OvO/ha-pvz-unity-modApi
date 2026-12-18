@@ -1,0 +1,142 @@
+{
+  "namespace": "ha",
+  "book": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "base": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg"
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            83
+          ],
+          "size": [
+            530,
+            39.0
+          ],
+          "text": "大图鉴 — 目录",
+          "font_size": 26,
+          "color": "ffe27aff"
+        }
+      },
+      {
+        "pea": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            374,
+            300
+          ],
+          "size": [
+            144,
+            144
+          ],
+          "renderer": "mascot",
+          "entity": "pea"
+        }
+      },
+      {
+        "walker": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            694,
+            312
+          ],
+          "size": [
+            150,
+            172
+          ],
+          "renderer": "walker"
+        }
+      },
+      {
+        "plants@ha.button": {
+          "offset": [
+            374,
+            433
+          ],
+          "size": [
+            206,
+            54
+          ],
+          "$caption": "查看植物",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.plants",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "zombies@ha.button": {
+          "offset": [
+            694,
+            433
+          ],
+          "size": [
+            206,
+            54
+          ],
+          "$caption": "查看僵尸",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.zombies",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            533,
+            533
+          ],
+          "size": [
+            180,
+            46
+          ],
+          "$caption": "关闭图鉴",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

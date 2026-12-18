@@ -14,6 +14,10 @@ internal static partial class GardenEntities
         public double Fps;
         public bool Loop;
         public readonly List<Transition> Rules = new List<Transition>();
+
+        /// <summary>
+        /// 当前动画完整播放一次所需的秒数
+        /// </summary>
         public double Duration => Frames.Length / Fps;
     }
 
@@ -29,7 +33,12 @@ internal static partial class GardenEntities
         public readonly Dictionary<string,SpriteState> States = new Dictionary<string,SpriteState>();
     }
 
-    /// <summary>将相对路径解析到资源包内，阻止资源引用越过包目录</summary>
+    /// <summary>
+    /// 将相对路径解析到资源包内，阻止资源引用越过包目录
+    /// </summary>
+    /// <param name="root">资源包根目录</param>
+    /// <param name="relative">资源包内的相对路径</param>
+    /// <returns>校验后位于包内的完整路径</returns>
     static string ResourcePath(string root, string relative)
     {
         if (Path.IsPathRooted(relative)) throw new InvalidDataException("贴图必须相对资源包");
@@ -39,7 +48,12 @@ internal static partial class GardenEntities
         return full;
     }
 
-    /// <summary>校验只允许一个资源名称的配置项并取出名称</summary>
+    /// <summary>
+    /// 校验只允许一个资源名称的配置项并取出名称
+    /// </summary>
+    /// <param name="value">只允许包含一个名称的数组</param>
+    /// <param name="field">用于错误提示的配置字段名</param>
+    /// <returns>数组中唯一的资源名称</returns>
     static string SingleName(JToken value, string field)
     {
         if (!(value is JArray list) || list.Count != 1 || list[0].Type != JTokenType.String)
@@ -47,7 +61,11 @@ internal static partial class GardenEntities
         return (string)list[0];
     }
 
-    /// <summary>将动画切换条件解析为对实体渲染变量的判断</summary>
+    /// <summary>
+    /// 将动画切换条件解析为对实体渲染变量的判断
+    /// </summary>
+    /// <param name="expression">控制器中的状态切换表达式</param>
+    /// <returns>判断实体当前是否符合切换条件的函数</returns>
     static Func<Unit,bool> Condition(string expression)
     {
         string text = expression.Trim();
@@ -95,7 +113,10 @@ internal static partial class GardenEntities
         readonly Dictionary<string,JObject> renders = new Dictionary<string,JObject>();
         readonly Dictionary<string,JObject> sources = new Dictionary<string,JObject>();
 
-        /// <summary>扫描资源包内的客户端实体、动画与控制器定义</summary>
+        /// <summary>
+        /// 扫描资源包内的客户端实体、动画与控制器定义
+        /// </summary>
+        /// <param name="rp">要扫描的资源包根目录</param>
         public SpriteLibrary(string rp)
         {
             folder = rp;
@@ -119,7 +140,12 @@ internal static partial class GardenEntities
             }
         }
 
-        /// <summary>从资源文件的指定字段读取具名控制器或动画</summary>
+        /// <summary>
+        /// 从资源文件的指定字段读取具名控制器或动画
+        /// </summary>
+        /// <param name="json">当前资源文件的根对象</param>
+        /// <param name="key">动画或控制器集合的字段名</param>
+        /// <param name="table">接收资源名称及定义的索引表</param>
         static void Read(JObject json, string key, Dictionary<string,JObject> table)
         {
             if (json[key] == null) return;
@@ -132,7 +158,10 @@ internal static partial class GardenEntities
             }
         }
 
-        /// <summary>解析客户端贴图路径并为具有动画配置的实体登记状态图</summary>
+        /// <summary>
+        /// 解析客户端贴图路径并为具有动画配置的实体登记状态图
+        /// </summary>
+        /// <param name="graphs">按实体标识符保存编译结果的动画图表</param>
         public void Register(Dictionary<string,SpriteGraph> graphs)
         {
             foreach (var pair in sources)
@@ -155,7 +184,12 @@ internal static partial class GardenEntities
             }
         }
 
-        /// <summary>解析动画和控制器引用，建立初始状态、逐帧贴图与切换条件</summary>
+        /// <summary>
+        /// 解析动画和控制器引用，建立初始状态、逐帧贴图与切换条件
+        /// </summary>
+        /// <param name="view">客户端实体的显示定义</param>
+        /// <param name="textures">该实体可用的贴图映射</param>
+        /// <returns>包含动画状态与切换条件的渲染图</returns>
         SpriteGraph Compile(JObject view, JObject textures)
         {
             var aliases = (JObject)view["animations"];
@@ -210,7 +244,11 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>按经过的游戏时间更新当前状态并执行首个满足条件的切换</summary>
+    /// <summary>
+    /// 按经过的游戏时间更新当前状态并执行首个满足条件的切换
+    /// </summary>
+    /// <param name="unit">要推进动画的实体</param>
+    /// <param name="dt">本次经过的游戏秒数</param>
     static void AdvanceSprite(Unit unit, double dt)
     {
         if (unit.Sprite == null) return;
@@ -227,7 +265,12 @@ internal static partial class GardenEntities
     static readonly Dictionary<string,int> variables = new Dictionary<string,int>(StringComparer.Ordinal);
     static readonly List<float> defaults = new List<float>();
 
-    /// <summary>登记自定义渲染变量，返回可在原生查询中复用的槽位</summary>
+    /// <summary>
+    /// 登记自定义渲染变量，返回可在原生查询中复用的槽位
+    /// </summary>
+    /// <param name="name">自定义渲染变量名</param>
+    /// <param name="value">实例尚未赋值时的默认值</param>
+    /// <returns>从一开始的变量槽位，名称或默认值无效时返回零</returns>
     internal static int RegisterVariable(string name, float value)
     {
         if (string.IsNullOrEmpty(name) || !name.StartsWith("query.mod.",StringComparison.Ordinal) ||
@@ -239,11 +282,21 @@ internal static partial class GardenEntities
         return defaults.Count;
     }
 
-    /// <summary>读取实例上的渲染变量，未赋值时使用登记的默认值</summary>
+    /// <summary>
+    /// 读取实例上的渲染变量，未赋值时使用登记的默认值
+    /// </summary>
+    /// <param name="u">要查询的实体实例</param>
+    /// <param name="index">已注册的变量槽位</param>
+    /// <returns>实例上的变量值或注册时的默认值</returns>
     static float ReadVariable(Unit u, int index)
         => u?.Variables != null && u.Variables.TryGetValue(index,out float value) ? value : defaults[index-1];
 
-    /// <summary>按播放时间选取当前贴图帧，静态实体使用默认贴图</summary>
+    /// <summary>
+    /// 按播放时间选取当前贴图帧，静态实体使用默认贴图
+    /// </summary>
+    /// <param name="id">本局实体编号</param>
+    /// <param name="previewTime">循环初始动画使用的额外预览秒数</param>
+    /// <returns>当前帧贴图路径，找不到实体时返回空引用</returns>
     internal static string SpritePath(int id, double previewTime)
     {
         if (!units.TryGetValue(id,out var u) && !clientActors.TryGetValue(id,out u)) return null;

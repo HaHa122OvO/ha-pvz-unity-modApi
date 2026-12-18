@@ -1,0 +1,18 @@
+{
+  "ui_defs": [
+    "ui/common.json",
+    "ui/home.json",
+    "ui/levels.json",
+    "ui/trust.json",
+    "ui/help.json",
+    "ui/options.json",
+    "ui/seeds.json",
+    "ui/book.json",
+    "ui/plants.json",
+    "ui/zombies.json",
+    "ui/main.json",
+    "ui/zen.json",
+    "ui/console.json",
+    "ui/join.json"
+  ]
+}

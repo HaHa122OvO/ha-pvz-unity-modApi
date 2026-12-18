@@ -2,49 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-// 先登记全部类型，再解析跨包的弹体引用，只有加载期间和显式查询会传输 JSON
+// 先登记全部类型，再解析跨包的弹体引用
 internal static partial class GardenEntities
 {
-    /// <summary>定义配置查询回调，返回由宿主分配的 UTF-8 字符串地址</summary>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate IntPtr CatalogCall(int operation, IntPtr data);
-    internal static readonly CatalogCall CatalogCallback = AccessCatalog;
     static readonly Dictionary<string, Definition> byName = new Dictionary<string, Definition>();
     static readonly Dictionary<string, JArray> behaviors = new Dictionary<string, JArray>();
     const string PythonPrefix = "python:";
 
-    /// <summary>执行配置查询并编码结果，操作码为零时释放上次返回的内存</summary>
-    [AOT.MonoPInvokeCallback(typeof(CatalogCall))]
-    static IntPtr AccessCatalog(int operation, IntPtr data)
-    {
-        if (operation == 0)
-        {
-            Marshal.FreeHGlobal(data);
-            return IntPtr.Zero;
-        }
-        string response;
-        try
-        {
-            string input = Marshal.PtrToStringUTF8(data);
-            JToken output = QueryCatalog(operation, input);
-            response = output.ToString(Formatting.None);
-        }
-        catch (Exception e)
-        {
-            response = "!" + e.Message;
-        }
-        byte[] bytes = Encoding.UTF8.GetBytes(response + "\0");
-        IntPtr memory = Marshal.AllocHGlobal(bytes.Length);
-        Marshal.Copy(bytes, 0, memory, bytes.Length);
-        return memory;
-    }
-
-    /// <summary>读取实体 JSON，拒绝重复属性和对象后的多余内容</summary>
+    /// <summary>
+    /// 读取实体 JSON，拒绝重复属性和对象后的多余内容
+    /// </summary>
+    /// <param name="file">实体定义文件路径</param>
+    /// <returns>解析后的服务端实体定义</returns>
     static JObject ReadEntity(string file)
     {
         using (var reader = new JsonTextReader(File.OpenText(file)) { DateParseHandling = DateParseHandling.None })
@@ -56,7 +28,11 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>先分配所有实体类型编号，再解析跨文件引用和行为列表</summary>
+    /// <summary>
+    /// 先分配所有实体类型编号，再解析跨文件引用和行为列表
+    /// </summary>
+    /// <param name="directories">依照模组加载顺序排列的实体目录</param>
+    /// <returns>按加载顺序排列的实体定义和编号</returns>
     static JArray LoadEntityDefinitions(JArray directories)
     {
         var definitions = new JArray();
@@ -113,13 +89,22 @@ internal static partial class GardenEntities
         return definitions;
     }
 
-    /// <summary>返回指定类型按优先级排序的 Python 行为，未配置时返回空数组</summary>
+    /// <summary>
+    /// 返回指定类型按优先级排序的 Python 行为，未配置时返回空数组
+    /// </summary>
+    /// <param name="identifier">带命名空间的实体标识符</param>
+    /// <returns>指定实体的自定义行为配置列表</returns>
     static JArray GetPythonBehaviors(string identifier)
     {
         return behaviors.TryGetValue(identifier, out var list) ? list : new JArray();
     }
 
-    /// <summary>读取必填的非空字符串，类型或内容不合法时指出字段名</summary>
+    /// <summary>
+    /// 读取必填的非空字符串，类型或内容不合法时指出字段名
+    /// </summary>
+    /// <param name="obj">待校验的配置对象</param>
+    /// <param name="key">配置字段名</param>
+    /// <returns>校验后的字符串值</returns>
     static string Field(JObject obj, string key)
     {
         if (obj?[key]?.Type != JTokenType.String || string.IsNullOrWhiteSpace((string)obj[key]))
@@ -127,7 +112,12 @@ internal static partial class GardenEntities
         return (string)obj[key];
     }
 
-    /// <summary>校验 Python 行为类路径、优先级、控制标记和参数字典</summary>
+    /// <summary>
+    /// 校验 Python 行为类路径、优先级、控制标记和参数字典
+    /// </summary>
+    /// <param name="key">自定义行为组件名</param>
+    /// <param name="config">组件配置对象</param>
+    /// <returns>校验后的行为描述对象</returns>
     static JObject ReadGoal(string key, JObject config)
     {
         string name = key.Substring(PythonPrefix.Length);
@@ -147,7 +137,13 @@ internal static partial class GardenEntities
             ["control_flags"] = flags, ["arg_dict"] = args };
     }
 
-    /// <summary>读取有限的非负数，启用正数约束时不允许零</summary>
+    /// <summary>
+    /// 读取有限的非负数，启用正数约束时不允许零
+    /// </summary>
+    /// <param name="obj">待校验的配置对象</param>
+    /// <param name="key">配置字段名</param>
+    /// <param name="positive">是否要求数值大于零</param>
+    /// <returns>满足数值约束的字段值</returns>
     static double Number(JObject obj, string key, bool positive = false)
     {
         var token = obj[key];
@@ -159,7 +155,11 @@ internal static partial class GardenEntities
         return value;
     }
 
-    /// <summary>校验抛射物引用并返回已登记的类型编号</summary>
+    /// <summary>
+    /// 校验抛射物引用并返回已登记的类型编号
+    /// </summary>
+    /// <param name="config">组件配置对象</param>
+    /// <returns>已注册的抛射物类型编号</returns>
     static int ProjectileId(JObject config)
     {
         string name = Field(config, "projectile");
@@ -168,7 +168,12 @@ internal static partial class GardenEntities
         return ammo.Id;
     }
 
-    /// <summary>根据组件键把经过校验的配置写入宿主实体定义</summary>
+    /// <summary>
+    /// 根据组件键把经过校验的配置写入宿主实体定义
+    /// </summary>
+    /// <param name="type">正在注册的实体定义</param>
+    /// <param name="key">组件名称</param>
+    /// <param name="cfg">原生组件的配置对象</param>
     static void Configure(Definition type, string key, JObject cfg)
     {
         switch (key)
@@ -210,7 +215,7 @@ internal static partial class GardenEntities
             case "ha:projectile" when type.Kind == Kind.Projectile:
                 type.Speed = Number(cfg, "speed", true);
                 type.Damage = Number(cfg, "damage");
-                type.Slow = cfg["slow"] == null ? 0 : Number(cfg, "slow");
+                ProjectileEffect(type,cfg);
                 break;
             case "ha:blast" when type.Kind == Kind.Plant:
                 type.Fuse = Number(cfg, "delay");

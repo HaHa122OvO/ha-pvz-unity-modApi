@@ -4,7 +4,8 @@
     "description": {
       "identifier": "core:pole",
       "textures": {
-        "default": "textures/Cached.png#535,10,88,94"
+        "default": "textures/zombie_cached_3.png#39,43,106,137",
+        "portrait": "textures/zombie_cached_3.png#44,44,86,86"
       },
       "animations": {}
     }

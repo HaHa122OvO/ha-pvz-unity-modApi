@@ -6,6 +6,9 @@ Run each example inside a mod callback. Shared methods use the server import in 
 
 | Category | Side | API |
 | :--- | :--- | :--- |
+| Players and collisions | Server and client | [`GetPlayerList`](#getplayerlist) · [`CreatePlayer`](#createplayer) · [`OpenPlayerHitMobDetection`](#openplayerhitmobdetection) · [`ClosePlayerHitMobDetection`](#closeplayerhitmobdetection) |
+| Effects | Server and client | [`CreateEffect`](#createeffect) · [`GetAllEffects`](#getalleffects) · [`HasEffect`](#haseffect) |
+| Effects | Server | [`GetLoadEffects`](#getloadeffects) · [`AddEffectToEntity`](#addeffecttoentity) · [`RemoveEffectFromEntity`](#removeeffectfromentity) |
 | Database | Server and client | [`Open`](#open) · [`Execute`](#execute) · [`Query`](#query) · [`ExecuteScalar`](#executescalar) · [`BeginTransaction`](#begintransaction) · [`Commit`](#commit) · [`Rollback`](#rollback) · [`Close`](#close) |
 | Engine | Server and client | [`GetLevelId`](#getlevelid) · [`GetEngineCompFactory`](#getenginecompfactory) · [`GetEngineEnum`](#getengineenum) · [`GetEngineNamespace`](#getenginenamespace) · [`GetEngineSystemName`](#getenginesystemname) · [`GetModList`](#getmodlist) |
 | Mod registration | Server and client | [`Binding`](#binding) · [`InitServer`](#initserver) · [`DestroyServer`](#destroyserver) · [`InitClient`](#initclient) · [`DestroyClient`](#destroyclient) |
@@ -46,11 +49,343 @@ Run each example inside a mod callback. Shared methods use the server import in 
 | Screen nodes | Client | [`GetBaseUIControl`](#getbaseuicontrol) |
 | Controls | Client | [`SetVisible`](#setvisible-ui-control) · [`SetPosition`](#setposition) · [`SetSize`](#setsize) · [`SetText`](#settext-ui-control) · [`SetSprite`](#setsprite) |
 
+## GetPlayerList
+
+Server and client
+
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
+
+- Description
+
+  List players that have joined on this side
+
+- Parameters
+
+  None
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| list[str] | Player IDs, currently local:1 in a local session |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+players = serverApi.GetPlayerList()
+```
+
+## CreatePlayer
+
+Server and client
+
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
+
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
+
+- Description
+
+  Bind collision detection to a player or mob
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| playerId | str or int | Player or mob ID |
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| PlayerCompServer / PlayerCompClient | Local component |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+```
+
+## OpenPlayerHitMobDetection
+
+Server and client
+
+method in `mod.server.component.playerCompServer.PlayerCompServer`
+
+method in `mod.client.component.playerCompClient.PlayerCompClient`
+
+- Description
+
+  Enable local overlap detection using a pointer for the player and 2D boxes for mobs
+
+- Parameters
+
+  None
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| bool | False for missing entities and projectiles |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+ok = comp.OpenPlayerHitMobDetection()
+```
+
+## ClosePlayerHitMobDetection
+
+Server and client
+
+method in `mod.server.component.playerCompServer.PlayerCompServer`
+
+method in `mod.client.component.playerCompClient.PlayerCompClient`
+
+- Description
+
+  Disable local overlap detection using a pointer for the player and 2D boxes for mobs
+
+- Parameters
+
+  None
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| bool | False for missing entities and projectiles |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreatePlayer(playerId)
+ok = comp.ClosePlayerHitMobDetection()
+```
+
+## CreateEffect
+
+Server and client
+
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
+
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
+
+- Description
+
+  Bind an effect component
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| entityId | str or int | Battle entity ID |
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| EffectComponentServer / EffectComponentClient | Read only on the client |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+```
+
+## GetAllEffects
+
+Server and client
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+method in `mod.client.component.effectCompClient.EffectComponentClient`
+
+- Description
+
+  Read active effects, using the latest TCP snapshot on the client
+
+- Parameters
+
+  None
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| list[dict] / None | None if missing or no effects |
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| effectName | str | Effect ID |
+| duration | int | Remaining seconds, rounded up |
+| duration_f | float | Remaining seconds |
+| amplifier | int | Zero-based level |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+effects = comp.GetAllEffects()
+```
+
+## HasEffect
+
+Server and client
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+method in `mod.client.component.effectCompClient.EffectComponentClient`
+
+- Description
+
+  Check for a specific active effect
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| effectName | str | Loaded effect identifier |
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| bool | Whether present |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+active = comp.HasEffect("ha:frost")
+```
+
+## GetLoadEffects
+
+Server
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- Description
+
+  List effects registered by all packs
+
+- Parameters
+
+  None
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| list[str] | Loaded identifiers |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+names = comp.GetLoadEffects()
+```
+
+## AddEffectToEntity
+
+Server
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- Description
+
+  Higher levels replace level and time. Equal levels can extend time. Otherwise only particle visibility changes. Cancellable before application
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| effectName | str | Loaded effect identifier |
+| duration | float | Seconds, zero for an instant effect |
+| amplifier | int | Zero-based level, 0 to 255, default 0 |
+| showParticles | bool | Show particles, default True |
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| bool | True on application or refresh, False for particle-only changes |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+ok = comp.AddEffectToEntity("speed", 30.0, 2, True)
+```
+
+## RemoveEffectFromEntity
+
+Server
+
+method in `mod.server.component.effectCompServer.EffectComponentServer`
+
+- Description
+
+  Remove the effect and dispatch its removal event synchronously
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| effectName | str | Loaded effect identifier |
+
+- Returns
+
+| Type | Description |
+| :--- | :--- |
+| bool | Whether removed |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+factory = serverApi.GetEngineCompFactory()
+comp = factory.CreateEffect(entityId)
+ok = comp.RemoveEffectFromEntity("speed")
+```
+
 ## GetLevelId
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 Return the current level ID.
 
@@ -69,13 +404,15 @@ result = serverApi.GetLevelId()
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 Return the component factory for this side.
 
 No parameters.
 
-**Returns**  `ComponentFactory`
+**Returns**  `EngineCompFactoryServer / EngineCompFactoryClient`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -88,7 +425,9 @@ result = serverApi.GetEngineCompFactory()
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 Access the engine's enum definitions.
 
@@ -107,7 +446,9 @@ result = serverApi.GetEngineEnum()
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 Return the namespace used by engine events.
 
@@ -126,7 +467,9 @@ result = serverApi.GetEngineNamespace()
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 Return the name of the engine event source.
 
@@ -145,7 +488,9 @@ result = serverApi.GetEngineSystemName()
 
 Server and client
 
-method in `mod.server.extraServerApi / mod.client.extraClientApi`
+method in `mod.server.extraServerApi`
+
+method in `mod.client.extraClientApi`
 
 List the packs accepted by C# in load order.
 
@@ -712,7 +1057,7 @@ result = clientApi.GetIP()
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Access the server logger.
 
@@ -720,7 +1065,7 @@ Access the server logger.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `LogComponent | None`
+**Returns**  `LogComponentServer | None`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -735,7 +1080,7 @@ result = factory.CreateLog(levelId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Access the current level and battle.
 
@@ -743,7 +1088,7 @@ Access the current level and battle.
 | --- | --- | --- |
 | levelId | int&#124;str | Current level ID |
 
-**Returns**  `GameComponent | None`
+**Returns**  `GameComponentServer | None`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -758,7 +1103,7 @@ result = factory.CreateGame(levelId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Read or move an entity in two dimensions.
 
@@ -766,7 +1111,7 @@ Read or move an entity in two dimensions.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `ServerPosition`
+**Returns**  `PosComponentServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -781,7 +1126,7 @@ result = factory.CreatePos(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Inspect the server entity type.
 
@@ -789,7 +1134,7 @@ Inspect the server entity type.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `Actor`
+**Returns**  `EngineTypeComponentServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -804,7 +1149,7 @@ result = factory.CreateEngineType(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Manage components on one entity instance.
 
@@ -812,7 +1157,7 @@ Manage components on one entity instance.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `EntityEvent`
+**Returns**  `EntityEventComponentServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -827,7 +1172,7 @@ result = factory.CreateEntityEvent(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Control the built-in AI.
 
@@ -835,7 +1180,7 @@ Control the built-in AI.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `ControlAi`
+**Returns**  `ControlAiCompServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -850,7 +1195,7 @@ result = factory.CreateControlAi(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Manage entity tags.
 
@@ -858,7 +1203,7 @@ Manage entity tags.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `Tags`
+**Returns**  `TagComponentServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -873,7 +1218,7 @@ result = factory.CreateTag(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Access entity data or persistent level data.
 
@@ -881,7 +1226,7 @@ Access entity data or persistent level data.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `ExtraData`
+**Returns**  `ExDataCompServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -896,7 +1241,7 @@ result = factory.CreateExtraData(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Manage permanent plant unlocks.
 
@@ -904,7 +1249,7 @@ Manage permanent plant unlocks.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `PlantComponent | None`
+**Returns**  `PlantComponentServer | None`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -919,7 +1264,7 @@ result = factory.CreatePlant(levelId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Apply damage to an entity.
 
@@ -927,7 +1272,7 @@ Apply damage to an entity.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `EntityComponent`
+**Returns**  `HurtCompServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -942,7 +1287,7 @@ result = factory.CreateHurt(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Inspect and modify health.
 
@@ -950,7 +1295,7 @@ Inspect and modify health.
 | --- | --- | --- |
 | entityId | int | Entity instance ID in this battle |
 
-**Returns**  `EntityComponent`
+**Returns**  `AttrCompServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -965,7 +1310,7 @@ result = factory.CreateAttr(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Fire projectiles from this entity.
 
@@ -973,7 +1318,7 @@ Fire projectiles from this entity.
 | --- | --- | --- |
 | entityId | int | Entity instance ID in this battle |
 
-**Returns**  `EntityComponent`
+**Returns**  `ProjectileComponentServer`
 
 ```python
 import mod.server.extraServerApi as serverApi
@@ -988,7 +1333,7 @@ result = factory.CreateProjectile(entityId)
 
 Server
 
-method in `mod.common.components.ComponentFactory`
+method in `mod.server.component.engineCompFactoryServer.EngineCompFactoryServer`
 
 Access the entity component by name.
 
@@ -1012,7 +1357,7 @@ result = factory.CreateComponent(entityId, "ha:health")
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Register level variables or set per-entity animation values.
 
@@ -1020,7 +1365,7 @@ Register level variables or set per-entity animation values.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `QueryVariableComponent`
+**Returns**  `QueryVariableComponentClient`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1035,7 +1380,7 @@ result = factory.CreateQueryVariable(entityId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Read client coordinates.
 
@@ -1043,7 +1388,7 @@ Read client coordinates.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `Position`
+**Returns**  `PosComponentClient`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1058,7 +1403,7 @@ result = factory.CreatePos(entityId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Inspect the client entity type.
 
@@ -1066,7 +1411,7 @@ Inspect the client entity type.
 | --- | --- | --- |
 | entityId | int&#124;str | Entity instance ID in this battle |
 
-**Returns**  `Actor`
+**Returns**  `EngineTypeComponentClient`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1081,7 +1426,7 @@ result = factory.CreateEngineType(entityId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Store local settings.
 
@@ -1089,7 +1434,7 @@ Store local settings.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `ConfigClient | None`
+**Returns**  `ConfigCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1104,7 +1449,7 @@ result = factory.CreateConfigClient(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Manage world-space text boards.
 
@@ -1112,7 +1457,7 @@ Manage world-space text boards.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `TextBoard | None`
+**Returns**  `TextBoardComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1127,7 +1472,7 @@ result = factory.CreateTextBoard(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Create shapes on the canvas.
 
@@ -1135,7 +1480,7 @@ Create shapes on the canvas.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `Drawing | None`
+**Returns**  `DrawingCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1150,7 +1495,7 @@ result = factory.CreateDrawing(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Draw images, entities, rectangles and text.
 
@@ -1158,7 +1503,7 @@ Draw images, entities, rectangles and text.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `UIComponent | None`
+**Returns**  `UIComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1173,7 +1518,7 @@ result = factory.CreateUI(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Control client music and sound effects.
 
@@ -1181,7 +1526,7 @@ Control client music and sound effects.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `CustomAudioComponent | None`
+**Returns**  `AudioCustomComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1196,7 +1541,7 @@ result = factory.CreateCustomAudio(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Access the client logger.
 
@@ -1204,7 +1549,7 @@ Access the client logger.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `LogComponent | None`
+**Returns**  `LogComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1219,7 +1564,7 @@ result = factory.CreateLog(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Read pointer, button and frame data.
 
@@ -1227,7 +1572,7 @@ Read pointer, button and frame data.
 | --- | --- | --- |
 | levelId | str | Current level ID |
 
-**Returns**  `InputComponent | None`
+**Returns**  `InputComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1242,7 +1587,7 @@ result = factory.CreateInput(levelId)
 
 Client
 
-method in `mod.common.components.ClientComponentFactory`
+method in `mod.client.component.engineCompFactoryClient.EngineCompFactoryClient`
 
 Access client game services.
 
@@ -1250,7 +1595,7 @@ Access client game services.
 | --- | --- | --- |
 | levelId | int&#124;str | Current level ID |
 
-**Returns**  `ClientGameComponent | None`
+**Returns**  `GameComponentClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -1417,7 +1762,7 @@ def Destroy(self):
 
 Server
 
-method in `mod.common.system.baseSystem.ServerSystem`
+method in `mod.server.system.serverSystem.ServerSystem`
 
 Send a message to the specified player's client.
 
@@ -1440,7 +1785,7 @@ self.NotifyToClient("local:1", "GardenEvent", {"value": 1})
 
 Server
 
-method in `mod.common.system.baseSystem.ServerSystem`
+method in `mod.server.system.serverSystem.ServerSystem`
 
 Send a message to all connected clients.
 
@@ -1462,7 +1807,7 @@ self.BroadcastToAllClient("GardenEvent", {"value": 1})
 
 Client
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 Spawn a visual-only entity without occupying a tile or taking part in combat.
 
@@ -1485,7 +1830,7 @@ result = self.CreateClientEntityByTypeStr("core:pea", (214, 128))
 
 Client
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 Remove a client-only entity. Combat IDs are ignored.
 
@@ -1506,7 +1851,7 @@ self.DestroyClientEntity(entityId)
 
 Client
 
-method in `mod.common.system.baseSystem.ClientSystem`
+method in `mod.client.system.clientSystem.ClientSystem`
 
 Send input to the server. The engine assigns the sender ID.
 
@@ -1528,7 +1873,7 @@ self.NotifyToServer("GardenEvent", {"value": 1})
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Set hurt protection in ticks. Only damage above the previous hit applies during protection. The default is zero.
 
@@ -1552,7 +1897,7 @@ result = comp.SetHurtCD(3)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Read available sun.
 
@@ -1574,7 +1919,7 @@ result = comp.GetSun()
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Set the sun balance.
 
@@ -1598,7 +1943,7 @@ comp.SetSun(25)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Spawn a collectible sun drop.
 
@@ -1625,7 +1970,7 @@ comp.DropSun(214, 128, 25, 210)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Get the simulation tick counter.
 
@@ -1647,7 +1992,7 @@ result = comp.GetTick()
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Get the daytime level number, or zero in the debug battle.
 
@@ -1669,7 +2014,7 @@ result = comp.GetDay()
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Return won, lost or None until C# confirms the result.
 
@@ -1689,7 +2034,7 @@ result = comp.GetBattleResult()
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Read the selected plant cards. The debug battle exposes all registered cards.
 
@@ -1711,7 +2056,7 @@ result = comp.GetCardList()
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Read the entity's behavior definition.
 
@@ -1735,7 +2080,7 @@ result = comp.GetEntityConfig("core:pea")
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Dispatch a server battle event.
 
@@ -1760,7 +2105,7 @@ result = comp.Notify("fire")
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Adjust the C# balance, clamping it at zero.
 
@@ -1784,7 +2129,7 @@ result = comp.AddSun(25)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Check whether an entity is alive. Projectiles without health count while present.
 
@@ -1808,7 +2153,7 @@ result = comp.IsEntityAlive(entityId)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Remove an entity, release its goals and tile, and emit removal without a death event.
 
@@ -1832,7 +2177,7 @@ result = comp.DestroyEntity(entityId)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Set health to zero, emit death and then remove. A pre-change listener may cancel it.
 
@@ -1856,7 +2201,7 @@ result = comp.KillEntity(entityId)
 
 Server
 
-method in `mod.common.components.GameComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Read the Python goal configuration sorted by priority by C#.
 
@@ -1880,7 +2225,7 @@ result = comp.GetPythonBehaviors("core:pea")
 
 Client
 
-method in `mod.common.components.ClientGameComponent`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Read the client definition with its localized name and description.
 
@@ -1904,7 +2249,9 @@ result = comp.GetClientEntityConfig("core:pea")
 
 Server and client
 
-method in `mod.common.components._LanguageComponent`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Look up a key in zh_CN.lang. An unknown key returns the original key.
 
@@ -1928,7 +2275,9 @@ result = comp.GetChinese("entity.core:pea.name")
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Schedule a one-shot callback. Server timers use simulation time and client timers use render time.
 
@@ -1955,7 +2304,9 @@ result = comp.AddTimer(1.0, print, "Timer fired")
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Repeat a callback at the given interval. Zero runs at most once per tick or client frame.
 
@@ -1982,7 +2333,9 @@ result = comp.AddRepeatedTimer(1.0, print, "Timer fired")
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Cancel a timer on the side that created it.
 
@@ -2007,7 +2360,9 @@ comp.CancelTimer(timer)
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Find entities in a square around an entity.
 
@@ -2033,7 +2388,9 @@ result = comp.GetEntitiesAround(entityId, 100)
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Filter nearby entities by type.
 
@@ -2059,7 +2416,9 @@ result = comp.GetEntitiesAroundByType(entityId, 100, serverApi.GetEngineEnum().E
 
 Server and client
 
-method in `mod.common.services.GameServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
+
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Find overlapping entities in a rectangle. Edge contact alone does not count.
 
@@ -2084,7 +2443,7 @@ result = comp.GetEntitiesInSquareArea((180, 110), (350, 240))
 
 Server
 
-method in `mod.common.services.ServerServices`
+method in `mod.server.component.gameCompServer.GameComponentServer`
 
 Get base direct attack damage, excluding skills and projectiles.
 
@@ -2109,7 +2468,7 @@ result = comp.GetEntityDamage(entityId)
 
 Client
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Find nearby client-only entities.
 
@@ -2135,7 +2494,7 @@ result = comp.GetEntitiesAroundForClientEntity(entityId, 100)
 
 Client
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Read the current frame rate.
 
@@ -2157,7 +2516,7 @@ result = comp.GetFps()
 
 Client
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Read clipboard text.
 
@@ -2179,7 +2538,7 @@ result = comp.GetClipboardContent()
 
 Client
 
-method in `mod.common.services.ClientServices`
+method in `mod.client.component.gameCompClient.GameComponentClient`
 
 Write clipboard text.
 
@@ -2203,7 +2562,7 @@ result = comp.SetClipboardContent("Plants vs. Zombies")
 
 Server
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 Permanently unlock a registered plant without changing this deck. Only the first unlock returns True.
 
@@ -2227,7 +2586,7 @@ result = comp.UnlockPlant("core:pea")
 
 Server
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 Check availability for deck selection.
 
@@ -2251,7 +2610,7 @@ result = comp.IsPlantUnlocked("core:pea")
 
 Server
 
-method in `mod.common.components.PlantComponent`
+method in `mod.server.component.plantCompServer.PlantComponentServer`
 
 List all available plants including those outside the deck.
 
@@ -2273,7 +2632,7 @@ result = comp.GetUnlockedPlants()
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.projectileCompServer.ProjectileComponentServer`
 
 Fire a projectile in the same lane through C#.
 
@@ -2298,7 +2657,7 @@ result = comp.Fire("core:seed")
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 Read a current attribute value.
 
@@ -2322,7 +2681,7 @@ result = comp.GetAttrValue(serverApi.GetEngineEnum().AttrType.HEALTH)
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 Read its maximum value.
 
@@ -2346,7 +2705,7 @@ result = comp.GetAttrMaxValue(serverApi.GetEngineEnum().AttrType.HEALTH)
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.hurtCompServer.HurtCompServer`
 
 Toggle damage immunity. Direct health changes still apply.
 
@@ -2370,7 +2729,7 @@ result = comp.ImmuneDamage(True)
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.hurtCompServer.HurtCompServer`
 
 Request damage with an attacker and a cause.
 
@@ -2399,7 +2758,7 @@ result = comp.Hurt(25, "script")
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 Set maximum health and reduce current health if necessary.
 
@@ -2424,7 +2783,7 @@ result = comp.SetAttrMaxValue(serverApi.GetEngineEnum().AttrType.HEALTH, 25)
 
 Server
 
-method in `mod.common.components.EntityComponent`
+method in `mod.server.component.attrCompServer.AttrCompServer`
 
 Set current health up to the maximum. Zero removes the entity.
 
@@ -2449,7 +2808,9 @@ result = comp.SetAttrValue(serverApi.GetEngineEnum().AttrType.HEALTH, 25)
 
 Server and client
 
-method in `mod.common.actor.Position`
+method in `mod.server.component.posCompServer.PosComponentServer`
+
+method in `mod.client.component.posCompClient.PosComponentClient`
 
 Read the entity's two-dimensional coordinates.
 
@@ -2471,7 +2832,9 @@ result = comp.GetPos()
 
 Server and client
 
-method in `mod.common.actor.Position`
+method in `mod.server.component.posCompServer.PosComponentServer`
+
+method in `mod.client.component.posCompClient.PosComponentClient`
 
 Read the lawn row.
 
@@ -2493,7 +2856,7 @@ result = comp.GetRow()
 
 Server
 
-method in `mod.common.actor.ServerPosition`
+method in `mod.server.component.posCompServer.PosComponentServer`
 
 Move the entity. Plants cannot occupy another plant's tile.
 
@@ -2517,7 +2880,9 @@ result = comp.SetPos((214, 128))
 
 Server and client
 
-method in `mod.common.actor.Actor`
+method in `mod.server.component.engineTypeCompServer.EngineTypeComponentServer`
+
+method in `mod.client.component.engineTypeCompClient.EngineTypeComponentClient`
 
 Read the namespaced type identifier.
 
@@ -2539,7 +2904,7 @@ result = comp.GetEngineTypeStr()
 
 Server
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 Attach a tag.
 
@@ -2563,7 +2928,7 @@ result = comp.AddEntityTag("guard")
 
 Server
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 Check tag membership.
 
@@ -2587,7 +2952,7 @@ result = comp.EntityHasTag("guard")
 
 Server
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 List the entity's tags.
 
@@ -2609,7 +2974,7 @@ result = comp.GetEntityTags()
 
 Server
 
-method in `mod.common.actor.Tags`
+method in `mod.server.component.tagCompServer.TagComponentServer`
 
 Remove a tag.
 
@@ -2633,7 +2998,7 @@ result = comp.RemoveEntityTag("guard")
 
 Server
 
-method in `mod.common.actor.ControlAi`
+method in `mod.server.component.controlAiCompServer.ControlAiCompServer`
 
 Resume native AI with True or pause it with False.
 
@@ -2658,7 +3023,7 @@ result = comp.SetBlockControlAi(False, False)
 
 Server
 
-method in `mod.common.actor.ControlAi`
+method in `mod.server.component.controlAiCompServer.ControlAiCompServer`
 
 Check whether native AI is enabled.
 
@@ -2680,14 +3045,14 @@ result = comp.GetBlockControlAi()
 
 Server
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 Add or replace a component on this instance.
 
 | Parameter | Type | Meaning |
 | --- | --- | --- |
 | componentName | str | Component identifier |
-| componentValue | str | Component configuration |
+| componentValue | dict | Component fields and values |
 
 **Returns**  `bool`
 
@@ -2696,7 +3061,7 @@ import mod.server.extraServerApi as serverApi
 levelId = serverApi.GetLevelId()
 factory = serverApi.GetEngineCompFactory()
 comp = factory.CreateEntityEvent(entityId)
-result = comp.AddActorComponent("ha:attack", '{"damage": 99}')
+result = comp.AddActorComponent("ha:attack", {"damage": 99})
 ```
 
 [Back to index](#api-index)
@@ -2705,7 +3070,7 @@ result = comp.AddActorComponent("ha:attack", '{"damage": 99}')
 
 Server
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 Remove an instance component.
 
@@ -2729,7 +3094,7 @@ result = comp.RemoveActorComponent("ha:attack")
 
 Server
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 Read the effective components.
 
@@ -2751,7 +3116,7 @@ result = comp.GetComponents()
 
 Server
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 Apply a component group.
 
@@ -2775,7 +3140,7 @@ result = comp.AddActorComponentGroup("fast")
 
 Server
 
-method in `mod.common.actor.EntityEvent`
+method in `mod.server.component.entityEventCompServer.EntityEventComponentServer`
 
 Remove a component group.
 
@@ -2799,7 +3164,7 @@ result = comp.RemoveActorComponentGroup("fast")
 
 Server
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 Store extra data under a key.
 
@@ -2825,7 +3190,7 @@ result = comp.SetExtraData("score", 25)
 
 Server
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 Look up a stored value.
 
@@ -2849,7 +3214,7 @@ result = comp.GetExtraData("score")
 
 Server
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 Get all extra data.
 
@@ -2871,7 +3236,7 @@ result = comp.GetWholeExtraData()
 
 Server
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 Flush deferred changes.
 
@@ -2893,7 +3258,7 @@ result = comp.SaveExtraData()
 
 Server
 
-method in `mod.common.actor.ExtraData`
+method in `mod.server.component.exDataCompServer.ExDataCompServer`
 
 Clear the specified data.
 
@@ -2917,7 +3282,7 @@ result = comp.CleanExtraData("score")
 
 Client
 
-method in `mod.common.actor.ConfigClient`
+method in `mod.client.component.configCompClient.ConfigCompClient`
 
 Read local client settings.
 
@@ -2942,7 +3307,7 @@ result = comp.GetConfigData("ha_demo")
 
 Client
 
-method in `mod.common.actor.ConfigClient`
+method in `mod.client.component.configCompClient.ConfigCompClient`
 
 Save local client settings.
 
@@ -2968,7 +3333,7 @@ result = comp.SetConfigData("ha_demo", {"showTips": True})
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Get the entity running this goal.
 
@@ -2987,7 +3352,7 @@ result = self.GetEntityId()
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Read this instance's arg_dict without scheduling or module fields.
 
@@ -3006,7 +3371,7 @@ result = self.GetArgs()
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Test whether the goal may start.
 
@@ -3026,7 +3391,7 @@ def CanUse(self):
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Decide whether the active goal should continue.
 
@@ -3046,7 +3411,7 @@ def CanContinueToUse(self):
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Allow or refuse interruption by a higher-priority goal.
 
@@ -3066,7 +3431,7 @@ def CanBeInterrupted(self):
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Run once when this goal starts.
 
@@ -3086,7 +3451,7 @@ def Start(self):
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Run at 30 ticks per game second while active.
 
@@ -3106,7 +3471,7 @@ def Tick(self):
 
 Server
 
-method in `mod.server.goals.CustomGoal`
+method in `mod.server.gamePlay.AI.customGoal.CustomGoal`
 
 Run once on stop, entity removal or level teardown.
 
@@ -3126,7 +3491,7 @@ def Stop(self):
 
 Client
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 Register a query.mod. variable on the level. The first default wins.
 
@@ -3151,7 +3516,7 @@ result = comp.Register("query.mod.attack", 0.0)
 
 Client
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 Set this entity's value. C# checks animation transitions immediately unless frozen.
 
@@ -3176,7 +3541,7 @@ result = comp.Set("query.mod.attack", 25)
 
 Client
 
-method in `mod.common.components.QueryVariableComponent`
+method in `mod.client.component.queryVariableCompClient.QueryVariableComponentClient`
 
 Read the entity override or registered default.
 
@@ -3200,7 +3565,7 @@ result = comp.Get("query.mod.attack")
 
 Client
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 Read the pointer in logical canvas coordinates.
 
@@ -3222,7 +3587,7 @@ result = comp.GetMousePosition()
 
 Client
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 Read the action pressed during this frame.
 
@@ -3244,7 +3609,7 @@ result = comp.GetKeyDown()
 
 Client
 
-method in `mod.common.unity.InputComponent`
+method in `mod.client.component.inputCompClient.InputComponentClient`
 
 Get the render interval in seconds.
 
@@ -3266,7 +3631,7 @@ result = comp.GetDeltaTime()
 
 Client
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 Draw an image for this frame.
 
@@ -3296,7 +3661,7 @@ comp.DrawImage(texturePath, 214, 128, 80, 80)
 
 Client
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 Draw the current sprite frame chosen by C#.
 
@@ -3327,7 +3692,7 @@ result = comp.DrawEntity(entityId, 214, 128, 80, 80)
 
 Client
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 Draw a filled rectangle for this frame.
 
@@ -3355,7 +3720,7 @@ comp.DrawRect(214, 128, 80, 80, 0xffffffff)
 
 Client
 
-method in `mod.common.unity.UIComponent`
+method in `mod.client.component.uiCompClient.UIComponentClient`
 
 Draw centered text for this frame.
 
@@ -3383,7 +3748,7 @@ comp.DrawText("Test text", 214, 128)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Play a sound once.
 
@@ -3408,7 +3773,7 @@ comp.PlaySound("fire")
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Switch to a looping music track.
 
@@ -3432,7 +3797,7 @@ comp.PlayMusic("Music_Day")
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Disable or enable original background music.
 
@@ -3456,7 +3821,7 @@ result = comp.DisableOriginMusic(True)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Play positional audio.
 
@@ -3485,7 +3850,7 @@ result = comp.PlayCustomMusic("fire", (214, 128), 0.5, 1, False)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Play a UI sound without distance attenuation.
 
@@ -3512,7 +3877,7 @@ result = comp.PlayCustomUIMusic("fire", 0.5, 1, False)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Change the global background track.
 
@@ -3538,7 +3903,7 @@ result = comp.PlayGlobalCustomMusic("Music_Day", 0.5, False)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Set looping by resource name.
 
@@ -3563,7 +3928,7 @@ result = comp.SetCustomMusicLoop("Music_Day", False)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Set looping for a playback ID.
 
@@ -3589,7 +3954,7 @@ result = comp.SetCustomMusicLoopById(musicId, False)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Stop playback by resource name.
 
@@ -3614,7 +3979,7 @@ result = comp.StopCustomMusic("Music_Day", 0.3)
 
 Client
 
-method in `mod.common.unity.CustomAudioComponent`
+method in `mod.client.component.audioCustomCompClient.AudioCustomComponentClient`
 
 Stop a specific playback instance.
 
@@ -3640,7 +4005,9 @@ result = comp.StopCustomMusicById(musicId)
 
 Server and client
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 Log to the Unity Console and player log.
 
@@ -3664,7 +4031,9 @@ comp.Log("Test")
 
 Server and client
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 Log a warning.
 
@@ -3688,7 +4057,9 @@ comp.LogWarning("Test")
 
 Server and client
 
-method in `mod.common.unity.LogComponent`
+method in `mod.server.component.logCompServer.LogComponentServer`
+
+method in `mod.client.component.logCompClient.LogComponentClient`
 
 Log an error without pausing combat.
 
@@ -3712,7 +4083,7 @@ comp.LogError("Test")
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Create a world-space text board.
 
@@ -3739,7 +4110,7 @@ result = comp.CreateTextBoardInWorld("Updated text", (1, 1, 0, 1), None, True)
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Remove a text board.
 
@@ -3765,7 +4136,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Set the background color.
 
@@ -3792,7 +4163,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Bind the board to an entity or local pointer.
 
@@ -3821,7 +4192,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Configure depth testing.
 
@@ -3848,7 +4219,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Keep text facing the camera.
 
@@ -3875,7 +4246,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Set the board position.
 
@@ -3902,7 +4273,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Set board rotation.
 
@@ -3929,7 +4300,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Change board scale.
 
@@ -3956,7 +4327,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Change text color.
 
@@ -3983,7 +4354,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.TextBoard`
+method in `mod.client.component.textBoardCompClient.TextBoardComponentClient`
 
 Replace board text.
 
@@ -4010,7 +4381,7 @@ if boardId is not None:
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw a box.
 
@@ -4020,7 +4391,7 @@ Draw a box.
 | scale | tuple[float, float] | Scale factor (default `(1, 1)`) |
 | color | tuple[float, float, float] | Color components (default `(1, 1, 1)`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4036,7 +4407,7 @@ result = comp.AddBoxShape((214, 128), (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw a line.
 
@@ -4046,7 +4417,7 @@ Draw a line.
 | endPos | tuple[float, float] | End point |
 | color | tuple[float, float, float] | Color components (default `(1, 1, 1)`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4062,7 +4433,7 @@ result = comp.AddLineShape((180, 110), (350, 240), (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw an arrow.
 
@@ -4075,7 +4446,7 @@ Draw an arrow.
 | arrowHeadLength | float | Arrowhead length (default `1`) |
 | radius | float | Radius (default `0.5`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4091,7 +4462,7 @@ result = comp.AddArrowShape((180, 110), (350, 240), (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw a circle.
 
@@ -4102,7 +4473,7 @@ Draw a circle.
 | color | tuple[float, float, float] | Color components (default `(1, 1, 1)`) |
 | segmentsNum | int | Number of segments (default `20`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4118,7 +4489,7 @@ result = comp.AddCircleShape((214, 128), 100, (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw a sphere on the 2D canvas.
 
@@ -4129,7 +4500,7 @@ Draw a sphere on the 2D canvas.
 | color | tuple[float, float, float] | Color components (default `(1, 1, 1)`) |
 | segmentsNum | int | Number of segments (default `20`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4145,7 +4516,7 @@ result = comp.AddSphereShape((214, 128), 100, (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Draw a text shape.
 
@@ -4155,7 +4526,7 @@ Draw a text shape.
 | text | str | Display text |
 | color | tuple[float, float, float] | Color components (default `(1, 1, 1)`) |
 
-**Returns**  `DrawingShape | None`
+**Returns**  `DrawingShapeCompClient | None`
 
 ```python
 import mod.client.extraClientApi as clientApi
@@ -4171,7 +4542,7 @@ result = comp.AddTextShape((214, 128), "Updated text", (1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.Drawing`
+method in `mod.client.component.drawingCompClient.DrawingCompClient`
 
 Remove all drawings.
 
@@ -4193,7 +4564,7 @@ result = comp.RemoveAll()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Get box dimensions.
 
@@ -4216,7 +4587,7 @@ result = shape.GetBoxScale()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set box dimensions.
 
@@ -4241,7 +4612,7 @@ result = shape.SetBoxScale((2, 2))
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the shape color.
 
@@ -4264,7 +4635,7 @@ result = shape.GetColor()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set the shape color.
 
@@ -4289,7 +4660,7 @@ result = shape.SetColor((1, 0.8, 0.2))
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the end point.
 
@@ -4312,7 +4683,7 @@ result = shape.GetEndPos()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set the end point.
 
@@ -4337,7 +4708,7 @@ result = shape.SetEndPos((350, 240))
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the length.
 
@@ -4360,7 +4731,7 @@ result = shape.GetLength()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set the length.
 
@@ -4385,7 +4756,7 @@ result = shape.SetLength(16)
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the position or origin.
 
@@ -4408,7 +4779,7 @@ result = shape.GetPos()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Move the position or origin.
 
@@ -4433,7 +4804,7 @@ result = shape.SetPos((214, 128))
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read drawing priority.
 
@@ -4456,7 +4827,7 @@ result = shape.GetPriority()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set drawing priority. Higher values draw in front.
 
@@ -4481,7 +4852,7 @@ result = shape.SetPriority(1)
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the radius.
 
@@ -4504,7 +4875,7 @@ result = shape.GetRadius()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set the radius.
 
@@ -4529,7 +4900,7 @@ result = shape.SetRadius(100)
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the segment count.
 
@@ -4552,7 +4923,7 @@ result = shape.GetSegments()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Set the segment count.
 
@@ -4577,7 +4948,7 @@ result = shape.SetSegments(20)
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read the text.
 
@@ -4600,7 +4971,7 @@ result = shape.GetText()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Replace the text.
 
@@ -4625,7 +4996,7 @@ result = shape.SetText("Updated text")
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Identify the shape type.
 
@@ -4648,7 +5019,7 @@ result = shape.GetType()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Read visibility.
 
@@ -4671,7 +5042,7 @@ result = shape.GetVisible()
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Show or hide a shape.
 
@@ -4696,7 +5067,7 @@ result = shape.SetVisible(True)
 
 Client
 
-method in `mod.client.drawing.DrawingShape`
+method in `mod.client.component.drawingShapeCompClient.DrawingShapeCompClient`
 
 Remove this drawing.
 
@@ -4719,7 +5090,7 @@ result = shape.Remove()
 
 Client
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 Get the screen manager for this run.
 
@@ -4738,7 +5109,7 @@ result = clientApi.GetNativeScreenManagerCls().instance()
 
 Client
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 Register a proxy for the next creation of the screen.
 
@@ -4760,7 +5131,7 @@ result = clientApi.GetNativeScreenManagerCls().instance().RegisterScreenProxy("h
 
 Client
 
-method in `mod.client.screen.NativeScreenManager`
+method in `mod.client.ui.NativeScreenManager.NativeScreenManager`
 
 Unregister a proxy for subsequent creations.
 
@@ -4782,7 +5153,7 @@ clientApi.GetNativeScreenManagerCls().instance().UnRegisterScreenProxy("ha.main"
 
 Client
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 Get the native screen node.
 
@@ -4801,7 +5172,7 @@ result = self.GetScreenNode()
 
 Client
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 Handle screen creation.
 
@@ -4821,7 +5192,7 @@ def OnCreate(self):
 
 Client
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 Run before each screen render, including while paused.
 
@@ -4841,7 +5212,7 @@ def OnTick(self):
 
 Client
 
-method in `mod.client.screen.CustomUIScreenProxy`
+method in `mod.client.ui.CustomUIScreenProxy.CustomUIScreenProxy`
 
 Release resources before screen destruction.
 
@@ -4861,7 +5232,7 @@ def OnDestroy(self):
 
 Client
 
-method in `mod.client.screen.ScreenNode`
+method in `mod.client.ui.screenNode.ScreenNode`
 
 Find a native control by path.
 
@@ -4882,7 +5253,7 @@ result = self.GetScreenNode().GetBaseUIControl("/sun")
 
 Client
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 Show or hide a control and toggle hit testing.
 
@@ -4904,7 +5275,7 @@ result = control.SetVisible(True)
 
 Client
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 Move the center and hit area.
 
@@ -4926,7 +5297,7 @@ result = control.SetPosition((214, 128))
 
 Client
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 Change control dimensions.
 
@@ -4948,7 +5319,7 @@ result = control.SetSize((160, 48))
 
 Client
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 Override a label or button caption.
 
@@ -4970,7 +5341,7 @@ result = control.SetText("Updated text")
 
 Client
 
-method in `mod.client.screen.BaseUIControl`
+method in `mod.client.ui.controls.baseUIControl.BaseUIControl`
 
 Replace an image or button texture.
 

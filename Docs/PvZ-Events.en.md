@@ -8,6 +8,17 @@ Register listeners on the receiving side. Engine and built-in events use the nam
 
 | Event | Side | Trigger |
 | --- | --- | --- |
+| [`AddServerPlayerEvent`](#addserverplayerevent) | Server | A player joins after system registration and is already listed |
+| [`ClientLoadAddonsFinishServerEvent`](#clientloadaddonsfinishserverevent) | Server | The server receives client script readiness once per connection |
+| [`PlayerIntendLeaveServerEvent`](#playerintendleaveserverevent) | Server | The player is still listed immediately before leaving |
+| [`DelServerPlayerEvent`](#delserverplayerevent) | Server | The player has been removed from the server list |
+| [`OnMobHitMobServerEvent`](#onmobhitmobserverevent) | Server | A local tick detects overlap after detection is enabled, using the pointer for the player |
+| [`WillAddEffectServerEvent`](#willaddeffectserverevent) | Server | Before an effect is applied, cancellable |
+| [`AddEffectServerEvent`](#addeffectserverevent) | Server | A timed effect starts or an instant effect resolves |
+| [`RefreshEffectServerEvent`](#refresheffectserverevent) | Server | A higher level replaces the old level or an equal level lasts longer, excluding particle-only changes |
+| [`RemoveEffectServerEvent`](#removeeffectserverevent) | Server | An effect expires, is removed explicitly or ends on entity removal |
+| [`RemoveEntityClientEvent`](#removeentityclientevent) | Client | A local entity or mirror is removed before LeaveEntityClientEvent |
+| [`OnMobHitMobClientEvent`](#onmobhitmobclientevent) | Client | A local tick detects overlap after detection is enabled, using the pointer for the player |
 | [LevelFinishedEvent](#levelfinishedevent) | Server and client | C# confirms victory or defeat |
 | [LoadServerAddonScriptsAfter](#loadserveraddonscriptsafter) | Server | Server initialization completes once per load, including all packs |
 | [ServerSpawnMobEvent](#serverspawnmobevent) | Server | A wave or script requests a spawn |
@@ -66,6 +77,318 @@ Register listeners on the receiving side. Engine and built-in events use the nam
 | [core:hit](#corehit) | Server | Projectile impact before damage |
 | [core:before_damage](#corebefore_damage) | Server | Before applying damage |
 | [core:removed](#coreremoved) | Server | The instance has already been removed |
+
+## AddServerPlayerEvent
+
+Server
+
+- Description
+
+  A player joins after system registration and is already listed
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| id | str | Player or entity ID |
+| isTransfer | bool | Transfer flag, always False locally |
+| isReconnect | bool | Reconnect flag, currently False |
+| isPeUser | bool | Whether the client is mobile |
+| transferParam | str | Transfer payload, empty locally |
+| uid | int | Offline placeholder 0 |
+| proxyId | int | Zero without a proxy |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "AddServerPlayerEvent", self, OnEvent)
+```
+
+## ClientLoadAddonsFinishServerEvent
+
+Server
+
+- Description
+
+  The server receives client script readiness once per connection
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| playerId | str | Local player ID |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["playerId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "ClientLoadAddonsFinishServerEvent", self, OnEvent)
+```
+
+## PlayerIntendLeaveServerEvent
+
+Server
+
+- Description
+
+  The player is still listed immediately before leaving
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| playerId | str | Local player ID |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["playerId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "PlayerIntendLeaveServerEvent", self, OnEvent)
+```
+
+## DelServerPlayerEvent
+
+Server
+
+- Description
+
+  The player has been removed from the server list
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| id | str | Player or entity ID |
+| isTransfer | bool | Transfer flag, always False locally |
+| uid | int | Offline placeholder 0 |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "DelServerPlayerEvent", self, OnEvent)
+```
+
+## RemoveEntityClientEvent
+
+Client
+
+- Description
+
+  A local entity or mirror is removed before LeaveEntityClientEvent
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| id | str | Player or entity ID |
+
+- Example
+
+```python
+import mod.client.extraClientApi as clientApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(clientApi.GetEngineNamespace(), clientApi.GetEngineSystemName(),
+                    "RemoveEntityClientEvent", self, OnEvent)
+```
+
+## OnMobHitMobServerEvent
+
+Server
+
+- Description
+
+  A local tick detects overlap after detection is enabled, using the pointer for the player
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| mobId | str | Watched player or mob ID |
+| hittedMobList | list[str] | IDs overlapping in this tick |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["mobId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "OnMobHitMobServerEvent", self, OnEvent)
+```
+
+## OnMobHitMobClientEvent
+
+Client
+
+- Description
+
+  A local tick detects overlap after detection is enabled, using the pointer for the player
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| mobId | str | Watched player or mob ID |
+| hittedMobList | list[str] | IDs overlapping in this tick |
+
+- Example
+
+```python
+import mod.client.extraClientApi as clientApi
+
+def OnEvent(args):
+    print(args["mobId"])
+
+self.ListenForEvent(clientApi.GetEngineNamespace(), clientApi.GetEngineSystemName(),
+                    "OnMobHitMobClientEvent", self, OnEvent)
+```
+
+## WillAddEffectServerEvent
+
+Server
+
+- Description
+
+  Before an effect is applied, cancellable
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| entityId | str | Target entity ID |
+| effectName | str | Effect identifier |
+| effectDuration | int | Duration or time left in seconds, rounded up |
+| effectAmplifier | int | Zero-based amplifier |
+| cancel | bool | Set True to prevent this application or refresh |
+| damage | float | Proposed instant damage before mitigation |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "WillAddEffectServerEvent", self, OnEvent)
+```
+
+## AddEffectServerEvent
+
+Server
+
+- Description
+
+  A timed effect starts or an instant effect resolves
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| entityId | str | Target entity ID |
+| effectName | str | Effect identifier |
+| effectDuration | int | Duration or time left in seconds, rounded up |
+| effectAmplifier | int | Zero-based amplifier |
+| damage | float | Actual instant damage or zero for timed effects |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "AddEffectServerEvent", self, OnEvent)
+```
+
+## RefreshEffectServerEvent
+
+Server
+
+- Description
+
+  A higher level replaces the old level or an equal level lasts longer, excluding particle-only changes
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| entityId | str | Target entity ID |
+| effectName | str | Effect identifier |
+| effectDuration | int | Duration or time left in seconds, rounded up |
+| effectAmplifier | int | Zero-based amplifier |
+| damage | float | Actual instant damage or zero for timed effects |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "RefreshEffectServerEvent", self, OnEvent)
+```
+
+## RemoveEffectServerEvent
+
+Server
+
+- Description
+
+  An effect expires, is removed explicitly or ends on entity removal
+
+- Parameters
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| entityId | str | Target entity ID |
+| effectName | str | Effect identifier |
+| effectDuration | int | Duration or time left in seconds, rounded up |
+| effectAmplifier | int | Zero-based amplifier |
+
+- Example
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "RemoveEffectServerEvent", self, OnEvent)
+```
 
 ## LevelFinishedEvent
 

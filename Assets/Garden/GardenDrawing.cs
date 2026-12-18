@@ -17,10 +17,19 @@ internal static class GardenDrawing
     static readonly Dictionary<int,Shape> shapes=new Dictionary<int,Shape>();
     static readonly string[] names={"Box","Line","Arrow","Circle","Sphere","Text"};
     static int serial;
-    /// <summary>释放本关全部形状，保留编号计数器以免旧句柄误操作新对象</summary>
+
+    /// <summary>
+    /// 释放本关全部形状，保留编号计数器以免旧句柄误操作新对象
+    /// </summary>
     internal static void Clear() => shapes.Clear();
 
-    /// <summary>按图形类型验证属性和值，验证失败时保持原属性不变</summary>
+    /// <summary>
+    /// 按图形类型验证属性和值，验证失败时保持原属性不变
+    /// </summary>
+    /// <param name="s">要修改的图形</param>
+    /// <param name="field">属性名称</param>
+    /// <param name="value">待校验的属性值</param>
+    /// <returns>是否成功应用属性变更</returns>
     static bool Set(Shape s,string field,JToken value)
     {
         switch (field)
@@ -56,7 +65,12 @@ internal static class GardenDrawing
         return true;
     }
 
-    /// <summary>执行图形的创建、查询、设置和移除，新建返回整数编号，修改返回是否成功</summary>
+    /// <summary>
+    /// 执行图形的创建、查询、设置和移除，新建返回整数编号，修改返回是否成功
+    /// </summary>
+    /// <param name="op">绘图组件方法名</param>
+    /// <param name="a">按接口顺序排列的图形参数</param>
+    /// <returns>图形编号、查询值或操作是否成功</returns>
     internal static JToken Call(string op,JArray a)
     {
         if (op=="RemoveAll") { Clear(); return true; }
@@ -94,7 +108,10 @@ internal static class GardenDrawing
         }
     }
 
-    /// <summary>按优先级和创建顺序绘制，使用画布对象池中的旋转线段表达轮廓与箭头</summary>
+    /// <summary>
+    /// 按优先级和创建顺序绘制，使用画布对象池中的旋转线段表达轮廓与箭头
+    /// </summary>
+    /// <param name="paint">绘制线段和文字的画布回调</param>
     internal static void Render(GardenScreen.Painter paint)
     {
         if (shapes.Count==0) return;
@@ -104,14 +121,26 @@ internal static class GardenDrawing
             foreach (double c in s.Color.Values<double>()) color=(color<<8)|(uint)Math.Round(c*255);
             color=(color<<8)|255;
             double x=s.X,y=s.Y;
-            /// <summary>以两点的中点和方向绘制一条有宽度的线段</summary>
+
+            /// <summary>
+            /// 以两点的中点和方向绘制一条有宽度的线段
+            /// </summary>
+            /// <param name="x1">起点横坐标</param>
+            /// <param name="y1">起点纵坐标</param>
+            /// <param name="x2">终点横坐标</param>
+            /// <param name="y2">终点纵坐标</param>
             void Line(double x1,double y1,double x2,double y2)
             {
                 double dx=x2-x1,dy=y2-y1;
                 paint(0,"",(float)((x1+x2)/2),(float)((y1+y2)/2),(float)Math.Sqrt(dx*dx+dy*dy)+1,2,
                     (float)(Math.Atan2(dy,dx)*180/Math.PI),color);
             }
-            /// <summary>按分段数依次连接椭圆周上的点，用于圆形和球体投影</summary>
+
+            /// <summary>
+            /// 按分段数依次连接椭圆周上的点，用于圆形和球体投影
+            /// </summary>
+            /// <param name="w">椭圆的水平半径</param>
+            /// <param name="h">椭圆的垂直半径</param>
             void Ring(double w,double h)
             {
                 for(int i=0;i<s.Segments;i++)

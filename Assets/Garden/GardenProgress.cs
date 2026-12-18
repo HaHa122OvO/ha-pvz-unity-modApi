@@ -18,12 +18,31 @@ internal sealed class GardenProgress
     readonly HashSet<string> available = new HashSet<string>();
     bool dirty;
     internal readonly JArray Days;
+
+    /// <summary>
+    /// 已注册且按选卡顺序排列的植物卡标识符
+    /// </summary>
     internal string[] Cards { get; private set; }
+
+    /// <summary>
+    /// 当前已解锁且仍在已加载卡组中的植物标识符
+    /// </summary>
     internal IEnumerable<string> Available => Cards.Where(IsUnlocked);
+
+    /// <summary>
+    /// 存档中已通过的最高白天关卡序号
+    /// </summary>
     internal int Wins { get; private set; }
+
+    /// <summary>
+    /// 最近一次通关后生成的植物解锁提示
+    /// </summary>
     internal string UnlockMessage { get; private set; }
 
-    /// <summary>读取白天关卡并建立关卡标识符与植物奖励的对应关系</summary>
+    /// <summary>
+    /// 读取白天关卡并建立关卡标识符与植物奖励的对应关系
+    /// </summary>
+    /// <param name="core">内置核心模组根目录</param>
     internal GardenProgress(string core)
     {
         Days = JArray.Parse(File.ReadAllText(Path.Combine(core,"behavior_pack","day.json")));
@@ -38,7 +57,12 @@ internal sealed class GardenProgress
         }
     }
 
-    /// <summary>检查解锁配置中的植物标识符数组，拒绝空值和非字符串项</summary>
+    /// <summary>
+    /// 检查解锁配置中的植物标识符数组，拒绝空值和非字符串项
+    /// </summary>
+    /// <param name="value">待解析的配置数组</param>
+    /// <param name="field">用于定位错误的配置字段名</param>
+    /// <returns>按原顺序读取的植物标识符序列</returns>
     static IEnumerable<string> ReadList(JToken value, string field)
     {
         if (!(value is JArray list) || list.Any(x => x.Type != JTokenType.String || string.IsNullOrWhiteSpace((string)x)))
@@ -46,7 +70,10 @@ internal sealed class GardenProgress
         return list.Values<string>();
     }
 
-    /// <summary>将附加奖励合并到指定关卡，保持顺序并去重</summary>
+    /// <summary>
+    /// 将附加奖励合并到指定关卡，保持顺序并去重
+    /// </summary>
+    /// <param name="entry">包含关卡标识符和奖励植物的配置条目</param>
     void AddRewards(JToken entry)
     {
         if (!(entry is JObject obj) || obj["identifier"]?.Type != JTokenType.String ||
@@ -57,7 +84,11 @@ internal sealed class GardenProgress
             if (!list.Contains(name)) list.Add(name);
     }
 
-    /// <summary>读取起始植物与附加奖励，未声明初始列表时保留模组默认可用规则</summary>
+    /// <summary>
+    /// 读取起始植物与附加奖励，未声明初始列表时保留模组默认可用规则
+    /// </summary>
+    /// <param name="manifest">当前模组清单</param>
+    /// <param name="bp">当前模组行为包目录</param>
     internal void AddPack(JObject manifest, string bp)
     {
         if (manifest["starting_plants"] != null)
@@ -71,11 +102,18 @@ internal sealed class GardenProgress
         else AddRewards(data);
     }
 
-    /// <summary>按从一开始的关卡序号查找合并后的奖励列表</summary>
+    /// <summary>
+    /// 按从一开始的关卡序号查找合并后的奖励列表
+    /// </summary>
+    /// <param name="day">从一开始的关卡序号</param>
+    /// <returns>该关合并去重后的奖励植物标识符列表</returns>
     internal List<string> Rewards(int day) => rewards[(string)Days[day-1]["identifier"]];
 
     // 预检 ZIP 时只计算结果，正式载入后才允许写存档，卸载的模组也保留已获得的标识符
-    /// <summary>校验已注册卡片，读取独立植物存档并按旧通关进度补发奖励</summary>
+    /// <summary>
+    /// 校验已注册卡片，读取独立植物存档并按旧通关进度补发奖励
+    /// </summary>
+    /// <param name="registered">本次加载成功的植物卡标识符集合</param>
     internal void Load(IEnumerable<string> registered)
     {
         var all = new HashSet<string>(registered);
@@ -103,17 +141,29 @@ internal sealed class GardenProgress
         if (available.Count == 0) throw new InvalidDataException("至少需要一张初始植物卡");
     }
 
-    /// <summary>判断当前加载的植物卡是否可供玩家选择</summary>
+    /// <summary>
+    /// 判断当前加载的植物卡是否可供玩家选择
+    /// </summary>
+    /// <param name="name">植物标识符</param>
+    /// <returns>当前是否允许选用该植物</returns>
     internal bool IsUnlocked(string name) => available.Contains(name);
 
-    /// <summary>将卡片加入持久记录和可用集合，返回本次是否新增可选卡</summary>
+    /// <summary>
+    /// 将卡片加入持久记录和可用集合，返回本次是否新增可选卡
+    /// </summary>
+    /// <param name="name">待发放的植物标识符</param>
+    /// <returns>本次是否新增了可选植物</returns>
     bool Grant(string name)
     {
         if (saved.Add(name)) dirty = true;
         return available.Add(name);
     }
 
-    /// <summary>主动解锁已登记的植物并立即保存，重复发放返回失败</summary>
+    /// <summary>
+    /// 主动解锁已登记的植物并立即保存，重复发放返回失败
+    /// </summary>
+    /// <param name="name">要解锁的植物标识符</param>
+    /// <returns>是否成功解锁新植物，未注册或已解锁时返回假</returns>
     internal bool Unlock(string name)
     {
         if (!Cards.Contains(name) || IsUnlocked(name)) return false;
@@ -122,7 +172,10 @@ internal sealed class GardenProgress
         return true;
     }
 
-    /// <summary>结算本关奖励与最高通关进度，调试场景不推进存档</summary>
+    /// <summary>
+    /// 结算本关奖励与最高通关进度，调试场景不推进存档
+    /// </summary>
+    /// <param name="day">本次通关的白天关卡序号，零表示调试关</param>
     internal void Win(int day)
     {
         UnlockMessage = null;
@@ -143,7 +196,9 @@ internal sealed class GardenProgress
         Save();
     }
 
-    /// <summary>仅在进度发生变化时写入本机存档</summary>
+    /// <summary>
+    /// 仅在进度发生变化时写入本机存档
+    /// </summary>
     internal void Save()
     {
         if (!dirty) return;

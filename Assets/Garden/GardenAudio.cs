@@ -24,7 +24,9 @@ public sealed partial class GardenHost
     int voiceId;
     bool mutedOrigin;
 
-    /// <summary>从已加载资源包解析音频索引，只接受位于本包内的本地音频文件</summary>
+    /// <summary>
+    /// 从已加载资源包解析音频索引，只接受位于本包内的本地音频文件
+    /// </summary>
     void IndexSounds()
     {
         definitions.Clear();
@@ -54,9 +56,12 @@ public sealed partial class GardenHost
         }
     }
 
-    /// <summary>处理客户端音频组件，场景音效和 UI 音效返回实例编号，背景音乐和控制命令返回布尔值</summary>
+    /// <summary>
+    /// 处理客户端音频组件，场景音效和 UI 音效返回实例编号，背景音乐和控制命令返回布尔值
+    /// </summary>
     /// <param name="op">播放、停止、切换循环或控制原生音乐的方法名</param>
-    /// <param name="a">顺序与 Python 接口一致，所有位置和实体偏移均为二维</param>
+    /// <param name="a">按接口顺序传入的参数，位置和实体偏移均为二维</param>
+    /// <returns>音效播放返回实例编号或失败代码，音乐播放及控制操作返回执行结果</returns>
     JToken AudioCommand(string op,JArray a)
     {
         if (op=="DisableOriginMusic")
@@ -97,7 +102,10 @@ public sealed partial class GardenHost
     }
 
     float originFade,originLeft;
-    /// <summary>清除原生音轨并在清理后派发停止事件，防止回调重入时重复停止</summary>
+
+    /// <summary>
+    /// 清除原生音轨并在清理后派发停止事件，防止回调重入时重复停止
+    /// </summary>
     void StopOrigin()
     {
         if (musicName==null) return;
@@ -109,7 +117,13 @@ public sealed partial class GardenHost
         GardenEvents.MusicStopped(previous);
     }
 
-    /// <summary>检查绑定目标、范围和事件取消状态，再分配独立的 Unity 音源</summary>
+    /// <summary>
+    /// 检查绑定目标、范围和事件取消状态，再分配独立的 Unity 音源
+    /// </summary>
+    /// <param name="a">包含资源名和播放选项的参数数组</param>
+    /// <param name="background">是否作为背景音乐播放</param>
+    /// <param name="spatial">是否根据位置计算衰减和声像</param>
+    /// <returns>背景音乐返回是否播放成功，音效返回实例编号或失败代码</returns>
     JToken PlayVoice(JArray a,bool background,bool spatial)
     {
         string name=(string)a[0];
@@ -165,7 +179,12 @@ public sealed partial class GardenHost
         return background ? new JValue(true) : new JValue(voice.Id);
     }
 
-    /// <summary>异步读取本地资源包音频，加载期间已取消的实例不会再次开始播放</summary>
+    /// <summary>
+    /// 异步读取本地资源包音频，加载期间已取消的实例不会再次开始播放
+    /// </summary>
+    /// <param name="v">等待加载的音源实例</param>
+    /// <param name="file">本地音频文件路径</param>
+    /// <returns>等待音频请求完成的协程迭代器</returns>
     IEnumerator LoadVoice(Voice v,string file)
     {
         v.Loading=true;
@@ -184,10 +203,18 @@ public sealed partial class GardenHost
         }
     }
 
-    /// <summary>以画布中心为听音位置，距离单位与棋盘坐标一致</summary>
+    /// <summary>
+    /// 以画布中心为听音位置，距离单位与棋盘坐标一致
+    /// </summary>
+    /// <param name="x">声源的画布横坐标</param>
+    /// <param name="y">声源的画布纵坐标</param>
+    /// <returns>声源与画布中心的距离</returns>
     static double Distance(double x,double y) => Math.Sqrt((x-533.5)*(x-533.5)+(y-300)*(y-300));
 
-    /// <summary>更新位置衰减、左右声像和淡出，绑定实体消失后终止对应音源</summary>
+    /// <summary>
+    /// 更新位置衰减、左右声像和淡出，绑定实体消失后终止对应音源
+    /// </summary>
+    /// <param name="dt">距上一帧经过的秒数</param>
     void UpdateAudio(float dt)
     {
         if (originLeft>0)
@@ -214,7 +241,11 @@ public sealed partial class GardenHost
         }
     }
 
-    /// <summary>单次回收音源与运行时解码的音频，不释放共享的 Resources 资源</summary>
+    /// <summary>
+    /// 单次回收音源与运行时解码的音频，不释放共享的 Resources 资源
+    /// </summary>
+    /// <param name="v">待释放的音源实例</param>
+    /// <param name="resume">释放后是否允许恢复原生音乐</param>
     void Finish(Voice v,bool resume=true)
     {
         if (!voices.Remove(v.Id)) return;

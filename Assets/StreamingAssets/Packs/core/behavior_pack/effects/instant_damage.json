@@ -1,0 +1,14 @@
+{
+  "format_version": "1.0.0",
+  "garden:effect": {
+    "identifier": "instant_damage",
+    "color": [
+      255,
+      100,
+      80
+    ],
+    "speed_multiplier": 1,
+    "particles": 0,
+    "instant_damage": 6
+  }
+}

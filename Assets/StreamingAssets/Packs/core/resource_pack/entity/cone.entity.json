@@ -5,7 +5,8 @@
       "identifier": "core:cone",
       "textures": {
         "default": "textures/Zombie_body.png",
-        "hat": "textures/Zombie_cone1.png"
+        "hat": "textures/Zombie_cone1.png",
+        "portrait": "textures/zombie_cached_2.png#41,21,80,80"
       },
       "animations": {},
       "hatPlacement": [

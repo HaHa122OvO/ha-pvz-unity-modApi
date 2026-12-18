@@ -2,7 +2,7 @@
 """客户端采集输入，只渲染服务端发来的关卡快照"""
 from types import SimpleNamespace
 import mod.client.extraClientApi as clientApi
-from mod.client.screen import Click
+from mod.client.ui.nativeUI import Click, NativeUI
 from ..common.board import GetCell
 from .view import View
 
@@ -32,7 +32,7 @@ class Display(clientApi.GetClientSystemCls()):
         self.elapsed = self.until = 0
         self.message = ""
         for event, callback in (("GardenStateEvent", self.OnState), ("PlaySoundEvent", self.OnSound),
-                                ("GardenHintEvent", self.OnHint)):
+                                ("GardenSunCollectedEvent", self.OnSunCollected), ("GardenHintEvent", self.OnHint)):
             self.ListenForEvent("core", "game", event, self, callback)
         for event, callback in (("GameInputEvent", self.OnInput), ("GameDrawEvent", self.Render),
                                 ("LevelModLoadedEvent", self.OnLevel)):
@@ -49,6 +49,7 @@ class Display(clientApi.GetClientSystemCls()):
         if self.state is None:
             self.audio.PlayMusic("Music_Day")
         self.elapsed = self.until = 0
+        NativeUI(11)
         self.message = ""
 
     def OnState(self, args):
@@ -69,6 +70,16 @@ class Display(clientApi.GetClientSystemCls()):
                 state.grid.add((u.row, u.col))
         state.drops = [SimpleNamespace(**drop) for drop in state.drops]
         self.state = state
+
+    def OnSunCollected(self, args):
+        """
+        收到服务端拾取确认后从阳光原位置播放飞入动画
+        :param args: 阳光中心的画布坐标
+        :type args: dict
+        :return: 无返回值
+        :rtype: None
+        """
+        NativeUI(10, x=args["x"], y=args["y"], elapsed=self.elapsed)
 
     def OnSound(self, args):
         """

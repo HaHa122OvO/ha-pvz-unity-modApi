@@ -7,7 +7,8 @@ using UnityEngine;
 
 internal static partial class GardenEntities
 {
-    const string LevelId = "level:morning", LocalId = "local:1";
+    static string LevelId => GardenTransport.Level;
+    static string LocalId => GardenTransport.Player;
     const string DataKey = "Garden.ExtraData";
     static JObject levelData;
     static bool levelDirty;
@@ -19,14 +20,21 @@ internal static partial class GardenEntities
     sealed class TimerEntry { public double Left, Period; public bool Client; }
     static readonly Dictionary<long,TimerEntry> timers = new Dictionary<long,TimerEntry>();
 
-    /// <summary>开始测量本次服务端逻辑步，并按固定的三十分之一秒推进服务端定时器</summary>
+    /// <summary>
+    /// 开始测量本次服务端逻辑步，并按固定的三十分之一秒推进服务端定时器
+    /// </summary>
     internal static void StartTick()
     {
         tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
         AdvanceTimers(false, 1.0/30);
+        AdvanceWaves();
     }
 
-    /// <summary>按端推进计时，使用快照允许回调新增或取消定时器，重复计时保留余量，避免在一帧内补发多次</summary>
+    /// <summary>
+    /// 按端推进计时，使用快照允许回调新增或取消定时器，重复计时保留余量，避免在一帧内补发多次
+    /// </summary>
+    /// <param name="client">是否推进客户端定时器</param>
+    /// <param name="dt">本步经过的秒数</param>
     static void AdvanceTimers(bool client, double dt)
     {
         if (timers.Count == 0) return;
@@ -42,7 +50,9 @@ internal static partial class GardenEntities
         }
     }
 
-    /// <summary>将批量写入但还未提交的关卡数据保存到本地</summary>
+    /// <summary>
+    /// 将批量写入但还未提交的关卡数据保存到本地
+    /// </summary>
     static void SaveWorldData()
     {
         if (!levelDirty) return;
@@ -50,14 +60,23 @@ internal static partial class GardenEntities
         levelDirty = false;
     }
 
-    /// <summary>读取 JSON 对象，未配置或无法解析时返回空对象</summary>
+    /// <summary>
+    /// 读取 JSON 对象，未配置或无法解析时返回空对象
+    /// </summary>
+    /// <param name="name">持久化存储键名</param>
+    /// <returns>已保存的数据对象，缺失时返回空对象</returns>
     static JObject ReadSaved(string name)
     {
         try { return GardenModApi.Parse(GardenStore.Read(name,"{}")) as JObject ?? new JObject(); }
         catch (JsonException) { return new JObject(); }
     }
 
-    /// <summary>根据关卡 ID 或实体 ID 分开保存附加数据，临时实体的数据不会被下一局复用</summary>
+    /// <summary>
+    /// 根据关卡 ID 或实体 ID 分开保存附加数据，临时实体的数据不会被下一局复用
+    /// </summary>
+    /// <param name="op">宿主操作名</param>
+    /// <param name="a">按接口定义排列的参数数组</param>
+    /// <returns>附加数据或写入操作结果</returns>
     static JToken DataCall(string op,JArray a)
     {
         bool level = (string)a[0] == LevelId;
@@ -88,7 +107,12 @@ internal static partial class GardenEntities
         return true;
     }
 
-    /// <summary>仅接受字母、数字和下划线组成的键名，区分当前存档和全局配置</summary>
+    /// <summary>
+    /// 仅接受字母、数字和下划线组成的键名，区分当前存档和全局配置
+    /// </summary>
+    /// <param name="op">宿主操作名</param>
+    /// <param name="a">按接口定义排列的参数数组</param>
+    /// <returns>读取到的配置或保存操作结果</returns>
     static JToken ConfigCall(string op,JArray a)
     {
         string name = (string)a[0];
@@ -102,18 +126,54 @@ internal static partial class GardenEntities
         return true;
     }
 
-    /// <summary>将 Python 组件请求分派给对应的宿主功能，平台信息取自正在运行的 Unity 实例</summary>
+    /// <summary>
+    /// 将 Python 组件请求分派给对应的宿主功能，平台信息取自正在运行的 Unity 实例
+    /// </summary>
+    /// <param name="op">宿主操作名</param>
+    /// <param name="a">按接口定义排列的参数数组</param>
+    /// <returns>宿主返回的值，无返回值时为空引用</returns>
     internal static JToken ModCall(string op, JArray a)
     {
+        CheckSide(op);
         switch (op)
         {
+            case "GetModList": return mods;
+            case "GetPythonBehaviors": return GetPythonBehaviors((string)a[0]);
+            case "GetCardList": return GetCardList();
+            case "GetEntityConfig": return definitionsByName.TryGetValue((string)a[0], out var def) ? def : null;
+            case "GetClientEntityConfig": return clientDefinitions.TryGetValue((string)a[0], out var view) ? view : null;
+            case "GetBehaviorBindings": return bindings;
+            case "GetEntityTypeId": return byName[(string)a[0]].Id;
+            case "GetEntityIdentifier": return identifiers[(int)a[0]];
+            case "GetEntityCount": return types.Count;
+            case "Hurt": return Hurt((JObject)a[0]);
+#if !GARDEN_SERVER
+            case "Screen": return GardenScreen.Execute((int)a[0], a[1]);
+#endif
+            case "AddEffectToEntity": case "GetAllEffects": case "HasEffect":
+            case "GetLoadEffects": case "RemoveEffectFromEntity": return EffectCall(op,a);
+            case "ServerPointer":
+                if (GardenTransport.Server && Scalar(a[0],out double x) && Scalar(a[1],out double y))
+                { PointerX=x; PointerY=y; }
+                return null;
+            case "SessionJoin": Join(GardenTransport.Server ? GardenTransport.Mobile : (bool)a[0]); return null;
+            case "SessionReady": Ready(); return null;
+            case "SessionLeave": Leave(); return null;
+            case "GetPlayerList": return Players();
+            case "WatchHits": return WatchHits((string)a[0],(bool)a[1]);
+            case "CheckHits": CheckHits(); return null;
+            case "SyncBattle": SendBattle((JObject)a[0]); return null;
+            case "ReadBattle": ReadBattle((JObject)a[0]); return a[0];
+            case "ReadNative": ReadNative((string)a[0],a[1] as JObject); return null;
             case "PostPacket":
-                GardenTransport.Post((bool)a[0],(JArray)a[1]);
+                GardenTransport.PostScript((bool)a[0],(JArray)a[1]);
                 return null;
             case "ReceivePackets": return GardenTransport.Drain((bool)a[0]);
             case "BoardFeedback": GardenScreen.Feedback((string)a[0],(string)a[1]); return null;
-            case "BeginWaves": return BeginWaves((JArray)a[0]);
-            case "DueEnemies": return DueEnemies((double)a[0]);
+            case "GetLevelConfig": return GetLevelConfig();
+            case "StartLevel": StartLevel(); return null;
+            case "GetWaveState": return GetWaveState();
+            case "ClearPendingWaves": pendingEnemies.Clear(); enemyCount = spawnedCount; return null;
             case "GetBattleResult": return battleResult;
             case "SQLite":
                 if (!mods.Any(pack => (string)pack["namespace"] == (string)a[0]))
@@ -149,6 +209,9 @@ internal static partial class GardenEntities
                     return ip?.ToString() ?? "127.0.0.1";
                 } catch { return ""; }
 #endif
+#if !UNITY_5_3_OR_NEWER
+            case "GetPvZVersion": return GardenTransport.Version;
+#endif
             case "GetConfigData": case "SetConfigData": return ConfigCall(op,a);
             case "GetExtraData": case "GetWholeExtraData": case "SetExtraData":
             case "SaveExtraData": case "CleanExtraData": return DataCall(op,a);
@@ -165,8 +228,18 @@ internal static partial class GardenEntities
             default: return ActorCall(op,a);
         }
     }
-    /// <summary>按资源包覆盖顺序向音频宿主提供资源目录</summary>
+    /// <summary>
+    /// 按资源包覆盖顺序向音频宿主提供资源目录
+    /// </summary>
     internal static IEnumerable<string> ResourceFolders => mods.Select(m=>(string)m["resourcePack"]);
+
+    /// <summary>
+    /// 客户端每帧更新音源位置与播放状态的回调，参数为经过的秒数
+    /// </summary>
     internal static System.Action<float> AudioUpdate { get; set; }
+
+    /// <summary>
+    /// 客户端音频组件的命令处理回调
+    /// </summary>
     internal static Func<string,JArray,JToken> AudioCall { get; set; }
 }

@@ -41,6 +41,16 @@ class PackLoader:
         self.paths = []
         self.initial_modules = set(sys.modules)
 
+    def ScriptRoot(self, mod):
+        """
+        返回仅含本端与公共代码的模块目录
+        :param mod: 宿主返回的模组清单
+        :type mod: dict
+        :return: 可导入的模块根目录
+        :rtype: Path
+        """
+        return Path(__file__).resolve().parents[2] / "packs" / mod["namespace"]
+
     def ImportEntries(self, engine, mod):
         """
         根据 C# 返回的模块路径导入入口并收集绑定类
@@ -52,9 +62,11 @@ class PackLoader:
         :rtype: None
         """
         folder = Path(mod["folder"])
-        root = Path(mod["behaviorPack"])
+        from _garden_side import SIDE
+        root = self.ScriptRoot(mod)
+        other = "server" if SIDE == "Client" else "client"
         namespace = mod["namespace"]
-        entries = mod["entries"]
+        entries = [entry for entry in mod["entries"] if other not in entry.split(".")]
         prefix = "pack_" + namespace
         if prefix in sys.modules:
             raise ValueError("Duplicate module " + prefix)

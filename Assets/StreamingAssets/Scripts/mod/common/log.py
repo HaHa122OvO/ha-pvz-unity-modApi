@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """将 Python 标准流和 logging 记录转发到 Unity 主线程"""
+import pvz.engine
 import io
 import logging
 from queue import Empty, SimpleQueue
 import sys
 from threading import RLock, get_ident
-import _unity
 
 _main = get_ident()
 _pending = SimpleQueue()
@@ -25,7 +25,7 @@ def WriteLog(operation, message):
     """
     text = str(message).replace("\x00", "\\0")
     if get_ident() == _main:
-        _unity.emit(operation, text, 0, 0, 0, 0, 0, 0)
+        pvz.engine.Emit(operation, text, 0, 0, 0, 0, 0, 0)
     else:
         _pending.put((operation, text))
 

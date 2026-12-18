@@ -4,7 +4,8 @@
     "description": {
       "identifier": "core:walker",
       "textures": {
-        "default": "textures/Zombie_body.png"
+        "default": "textures/Zombie_body.png",
+        "portrait": "textures/zombie_cached_0.png#40,44,73,73"
       },
       "animations": {}
     }

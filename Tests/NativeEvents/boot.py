@@ -22,9 +22,52 @@ def Verify():
     root=Path(__file__).resolve().parents[2]/"Assets"/"StreamingAssets"
     packs=root/"Packs"
     sys.path.insert(0,str(root/'Scripts'))
+    # 仅在离线逐步回归中使用双端夹具，真实进程、导入边界与回环连接另由 -Tcp 验证
+    from types import SimpleNamespace
+    sys.modules["_garden_side"] = SimpleNamespace(SIDE="Client")
     load=runpy.run_path(str(root/'Scripts'/'boot.py'))['Start']
+    from pvz import net, servernet, clientnet, serverlevel
+    import json
+    queues = {True: [], False: []}
+
+    def receive(server):
+        """
+        取走目标端本轮待处理的模拟消息
+        :param server: 是否读取服务端队列
+        :type server: bool
+        :return: 尚未处理的消息列表
+        :rtype: list
+        """
+        batch, queues[server] = queues[server], []
+        return batch
+
+    def read_battle(state):
+        """
+        为离线快照补齐客户端渲染字段
+        :param state: 服务端战斗快照
+        :type state: dict
+        :return: 补齐字段的快照
+        :rtype: dict
+        """
+        for u in state["units"]:
+            u.update(tint=0xffffffff, particles=[])
+        return state
+
+    net.PostPacket = lambda server, packet: queues[not server].append(json.loads(json.dumps(packet)))
+    net.ReceivePackets = receive
+    servernet.SyncBattle = lambda data: net.PostPacket(True, ["battle", dict(data, **serverlevel.GetWaveState())])
+    clientnet.ReadBattle = read_battle
+    clientnet.ReadNative = lambda name, data: None
     import sdk
-    init=sdk.Engine.initialize
+    from mod.server.entityRuntime import EntityRuntime
+    from mod.server.component.engineCompFactoryServer import EngineCompFactoryServer
+    sdk.PackLoader.ScriptRoot=lambda self,mod:Path(mod["behaviorPack"])
+    stop=sdk.Engine.shutdown
+    def shutdown(engine):
+        if not engine.closed:
+            engine.DestroySide("Server")
+        stop(engine)
+    sdk.Engine.shutdown=shutdown
     received=set()
     expected=set()
     events=[]
@@ -38,7 +81,11 @@ def Verify():
         events.append((name,data))
         if name in modify: modify[name](data)
     def register(engine):
-        init(engine)
+        engine.native = EntityRuntime(engine)
+        engine.factory = EngineCompFactoryServer(engine)
+        engine.side_systems["Server"]={}
+        engine.InitSide("Server")
+        engine.InitSide("Client")
         for side,names in [
           ("Client","AddEntityClientEvent LeaveEntityClientEvent GameRenderTickEvent LoadClientAddonScriptsAfter HealthChangeClientEvent PopScreenAfterClientEvent PopScreenEvent PushScreenEvent ScreenSizeChangedClientEvent UiInitFinished OnMusicStopClientEvent PlayMusicClientEvent PlaySoundClientEvent TapBeforeClientEvent HoldBeforeClientEvent TapOrHoldReleaseClientEvent GetEntityByCoordEvent GetEntityByCoordReleaseClientEvent"),
           ("Server","AddEntityServerEvent EntityRemoveEvent ServerSpawnMobEvent LoadServerAddonScriptsAfter PlantBeforeEvent PlantAfterEvent SunChangeEvent EntityAttackEvent DamageEvent ActorHurtServerEvent ActuallyHurtServerEvent HealthChangeServerEvent MobDieEvent EntityTickServerEvent ProjectileDoHitEffectEvent SpawnProjectileServerEvent HealthChangeBeforeServerEvent")]:
@@ -50,27 +97,16 @@ def Verify():
                 received.add("LevelFinishedEvent")
                 events.append((current+"Finished",data))
             engine.listen(side,"pvz","engine","LevelFinishedEvent",engine,finished,10)
+        engine.engine_event("Client","LoadClientAddonScriptsAfter")
+        engine.StartBattle()
+        engine.Receive(False)
     sdk.Engine.initialize=register
     def seen(name):return [data for key,data in events if key==name]
     live=load()
     engine=live.__self__
     if any(pack["namespace"]=="ha_fist" for pack in engine.mods):
         return CheckRadish(engine,live,seen)
-    from mod.threads import Context
-    assert Context.side == "Client"
-    try:
-        import mod.server.extraServerApi
-    except ModuleNotFoundError:
-        pass
-    else:
-        raise AssertionError("server module visible to client")
     def probe():
-        try:
-            import mod.client.extraClientApi
-        except ModuleNotFoundError:
-            pass
-        else:
-            raise AssertionError("client module visible to server")
         import sqlite3
         from mod.common.sqlite import Open
         assert sqlite3.Open is Open and "_sqlite3" not in sys.modules
@@ -97,21 +133,12 @@ def Verify():
                 assert "_sqlite3" not in sys.modules
             finally:
                 db.close()
-    engine.worker.Control(probe)
+    probe()
     import sqlite3
     with engine.scope(packs / "core"):
         db = sqlite3.Open()
         try:
             assert db.ExecuteScalar("select msg from probe")=="中文"
-            def checkOwner():
-                with engine.scope(packs / "core"):
-                    try:
-                        db.ExecuteScalar("select 1")
-                    except ValueError as error:
-                        assert "连接不属于" in str(error)
-                    else:
-                        raise AssertionError("client connection visible to server")
-            engine.worker.Control(checkOwner)
             assert db.Query("select '中文' as 名称;")==[{"名称":"中文"}]
             try:
                 db.Execute("delete from probe; select 1")
@@ -127,13 +154,8 @@ def Verify():
                 raise AssertionError("unbound query parameter")
         finally:
             db.Close()
-    if engine.world and not engine.side_systems["Server"]["core","game"].config.GetDay():
-        CheckLive(engine, live)
-    # 同步测试夹具在独立时钟停下后逐步驱动两端
-    engine.worker.Control(lambda:setattr(engine.worker,"active",False))
-    Context.side=None
     def flush():
-        engine.worker.Control(lambda:engine.ServerFrame(0))
+        engine.ServerFrame(0)
         engine.Receive(False)
     def f(dt,x,y,key):
         if key==-1:
@@ -166,6 +188,7 @@ def Verify():
     assert not hasattr(server.GetEngineCompFactory(),"CreateInput")
     assert not hasattr(client.GetEngineCompFactory(),"CreateAttr")
     e=f.__self__
+    CheckNativeValues()
     # 两端根据当前模组独立解析配置目录
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as temp, e.scope(Path(temp)):
@@ -185,6 +208,8 @@ def Verify():
                 assert api.GetModConfigJson(key) == {}
         assert server.GetModConfigJson("monster.json") == {"pack":"behavior_pack"}
         assert client.GetModConfigJson("monster") == {"pack":"resource_pack"}
+    from pvz import serverlevel
+    assert serverlevel.GetWaveState()["count"] == 3
     g=e.side_systems['Server']['core','game']
     disp=client.GetSystem("core","display")
     assert disp is not None and server.GetSystem("core","display") is None
@@ -274,7 +299,8 @@ def Verify():
     from mod import runtime
     import mod.client.extraClientApi as client
     from mod.common import entities as native
-    from mod.server.goals import Goals, CustomGoal
+    from mod.server.gamePlay.AI.customGoal import CustomGoal
+    from mod.server.gamePlay.AI.customGoalMgr import Goals
     import types
     class Proxy(client.GetUIScreenProxyCls()):
         def OnCreate(self):
@@ -529,10 +555,71 @@ def Verify():
     return checkFrame
 
 
+def CheckNativeValues():
+    """
+    禁用 Python 文本编解码，验证宿主对象往返、类型检查与异常后的恢复
+    :return: 无返回值
+    :rtype: None
+    """
+    import json
+    import pvz.engine
+    import pvz.serverentity
+    import pvz.serverlevel
+    import pvz.clientui
+    from mod.client.ui.nativeUI import NativeUI
+
+    def reject(*args, **kwargs):
+        """
+        检测进程内不应发生的文本转换
+        :param args: 位置参数
+        :type args: tuple
+        :param kwargs: 关键字参数
+        :type kwargs: dict
+        :return: 调用时直接抛出断言错误
+        :rtype: None
+        """
+        raise AssertionError("本地接口调用了 JSON 文本编解码")
+
+    dumps, loads = json.dumps, json.loads
+    json.dumps = json.loads = reject
+    try:
+        assert pvz.serverlevel.GetBattleResult() is None
+        assert pvz.engine.GetModList()[0]["namespace"] == "core"
+        assert pvz.serverlevel.GetEntityConfig("core:walker")["description"]["kind"] == "enemy"
+        assert pvz.serverlevel.GetEntityIdentifier(pvz.serverlevel.GetEntityTypeId("core:walker")) == "core:walker"
+        assert NativeUI(1, x=-10, y=-10, status="ready") == 1
+        owner = pvz.engine.GetLevelId()
+        entity = pvz.serverentity
+        value = {"中文\0键": ["", "字\0符🌱", None, True, False, -2**63, 2**64-1, 1.25],
+                 "": {"empty": [], "object": {}, "pair": (3, 4)}}
+        assert entity.SetExtraData(owner, "native_probe", value, False)
+        result = entity.GetExtraData(owner, "native_probe")
+        value[""]["pair"] = [3, 4]
+        assert result == value and result["中文\0键"][3] is True
+        result[""]["pair"].append(5)
+        assert entity.GetExtraData(owner, "native_probe") == value
+        assert entity.CleanExtraData(owner, "native_probe")
+        circular = []
+        circular.append(circular)
+        for invalid, error in ((circular, ValueError), (float("nan"), ValueError),
+                               (2**65, OverflowError), ({1: "key"}, TypeError), (object(), TypeError)):
+            try:
+                entity.SetExtraData(owner, "native_probe", invalid, False)
+            except error:
+                continue
+            raise AssertionError("未拦截无效脚本参数")
+        assert pvz.engine.GetLevelId() == owner
+    finally:
+        json.dumps, json.loads = dumps, loads
+    print("PASS: typed host calls, nested values, Unicode, numeric limits and exception recovery")
+
+
 def CheckDay(frame, game):
     """在嵌入解释器内验证本关的开场、原生输入、胜负和行为"""
     day = game.config.GetDay()
     w = game.world
+    from pvz import serverlevel
+    assert "waves" not in game.level
     rows = game.level['rows']
     deck = game.config.GetCardList()
     import mod.server.extraServerApi as server
@@ -553,6 +640,8 @@ def CheckDay(frame, game):
     frame(0,0,0,3)
     frame(.1,460,40,1)
     assert w.status == 'paused' and w.time == 0
+    frame.__self__.ServerFrame(5)
+    assert serverlevel.GetWaveState()["count"] == 0
     frame(0,533,304,1)
     assert w.status == 'playing'
     frame(0,460,40,1)
@@ -563,8 +652,37 @@ def CheckDay(frame, game):
     assert game.world is not w and not game.world.grid
     w = game.world
     w.status = "playing"
-    for _ in range(3600):
-        w.Step(1/30)
+    assert serverlevel.GetWaveState()["count"] == 0
+    if day == 1:
+        blocked = []
+
+        def cancel_first(args):
+            """
+            取消关卡生成并记录被拦截的实体
+            :param args: 出怪事件参数
+            :type args: dict
+            :return: 无返回值
+            :rtype: None
+            """
+            blocked.append(args["entityId"])
+            args["cancel"] = True
+
+        game.ListenForEvent("pvz", "engine", "ServerSpawnMobEvent", game, cancel_first)
+        for _ in range(120):
+            frame.__self__.tick()
+        assert len(blocked) == 1 and not w.entities
+        assert serverlevel.GetWaveState() == dict(wave=1, waves=2, count=1, total=5)
+        game.UnListenForEvent("pvz", "engine", "ServerSpawnMobEvent", game, cancel_first)
+        game.Reset()
+        w = game.world
+        w.status = "playing"
+    for step in range(3600):
+        frame.__self__.tick()
+        if step == 118:
+            assert serverlevel.GetWaveState()["count"] == 0
+        if step == 119:
+            assert serverlevel.GetWaveState()["count"] == 1
+            assert any(u.kind == "enemy" for u in w.entities.values())
         if w.status != "playing":
             break
     assert w.status == "lost"
@@ -577,7 +695,14 @@ def CheckDay(frame, game):
         if step % 15 == 0:
             for drop in w.drops[:]:
                 game.Input(drop.x,drop.y,1)
-            if day >= 9:
+            # 僵尸进入后排时，按阳光和冷却限制尝试用樱桃炸弹解围
+            if day>=7:
+                for r in rows:
+                    if any(z.x<354 for z in w.GetLane(r,"enemy")):
+                        if any(w.Plant("core:cherry",r,c,True) for c in (1,0,2) if (r,c) not in w.grid):
+                            break
+            # 提速后第七关起在前排用坚果消耗撑杆
+            if day >= 7:
                 for enemy in list(w.entities.values()):
                     if enemy.name == 'core:pole' and enemy.x > 650 and (enemy.row,5) not in w.grid:
                         w.Plant('core:nut',enemy.row,5,True)
@@ -596,12 +721,12 @@ def CheckDay(frame, game):
                 c = next((c for c in range(1,7) if (r,c) not in w.grid),None)
                 if c is not None and w.Plant("core:pea",r,c,True):
                     break
-        w.Step(1/30)
+        frame.__self__.tick()
         if w.status != "playing":
             break
+    assert w.status == "won",(day,w.time,list(w.grid),[(z.name,z.row,z.x) for z in w.entities.values() if z.kind=="enemy" and z.x<310])
     assert plants.GetUnlockedPlants() == order[:day+1]
     assert game.config.GetCardList() == deck
-    assert w.status == "won",(day,w.time,list(w.grid),[(z.name,z.row,z.x) for z in w.entities.values() if z.kind=="enemy" and z.x<310])
     game.Sync()
     frame(0,0,0,0)
     if day == 10:
@@ -615,13 +740,28 @@ def CheckCombat(game,frame):
     def arena(plant,enemy,x):
         game.Reset()
         w = game.world
-        from mod.common.bridge import Call
-        Call("BeginWaves", [])
+        from pvz import serverlevel
+        serverlevel.ClearPendingWaves()
         assert w.Plant("core:"+plant,2,1)
         z = w.Create("core:"+enemy,2,x)
         game.Sync()
         frame(0,0,0,0)
         return w,z
+    w,z = arena("nut","bucket",338)
+    before=w.grid[2,1].components["ha:health"]["value"]
+    start=w.sun
+    w.DropSun(685,300,25,300)
+    game.Input(685,300,1)
+    game.Input(685,300,1)
+    assert w.sun==start+25
+    for i in range(18):
+        w.Step(1/30)
+        if i in (0,5,12,17):
+            game.Sync()
+            frame(1/30,0,0,0)
+    assert z.bite>.5 and z.x==338
+    assert w.grid[2,1].components["ha:health"]["value"]<before
+    print("PASS: sun collection once, chew clock, bite damage and client poses")
     w,z = arena("repeater","bucket",810)
     for _ in range(20):
         w.Step(1/30)
@@ -629,7 +769,8 @@ def CheckCombat(game,frame):
     w,z = arena("snow","bucket",510)
     for _ in range(35):
         w.Step(1/30)
-    assert z.slow > 0
+    import mod.server.extraServerApi as api
+    assert api.GetEngineCompFactory().CreateEffect(z.id).HasEffect("ha:frost")
     w,z = arena("nut","pole",355)
     for _ in range(45):
         w.Step(1/30)
@@ -654,75 +795,14 @@ def CheckCombat(game,frame):
     print("PASS: burst, freeze, vault, blast, mine, chomp")
 
 
-def CheckLive(engine, frame):
-    """用真实 TCP 和运行中的服务端线程验证阻塞隔离、消息顺序和回调线程"""
-    import importlib
-    import time
-    import threading
-    game = engine.side_systems["Server"]["core","game"]
-    display = engine.side_systems["Client"]["core","display"]
-    main = threading.get_ident()
-    entered = threading.Event()
-    release = threading.Event()
-    replies = []
-    client_frames = []
-    ticks = []
-    data = "中文\\n测试" * 12000
-
-    def server(data):
-        assert threading.get_ident() == engine.worker.thread.ident != main
-        try:
-            importlib.import_module("mod.client.extraClientApi")
-        except ModuleNotFoundError:
-            pass
-        else:
-            raise AssertionError("服务端动态导入客户端模块")
-        entered.set()
-        time.sleep(.04)
-        assert release.wait(5)
-        game.BroadcastToAllClient("AsyncReply", data)
-
-    def client(data):
-        assert threading.get_ident() == main
-        replies.append(data)
-
-    game.ListenForEvent("core","display","AsyncProbe",game,server)
-    display.ListenForEvent("core","game","AsyncReply",display,client)
-    display.ListenForEvent("pvz","engine","GameDrawEvent",display,lambda:client_frames.append(threading.get_ident()))
-    game.ListenForEvent("pvz","engine","OnScriptTickServer",game,lambda:ticks.append(threading.get_ident()))
-    try:
-        for i in range(2):
-            display.NotifyToServer("AsyncProbe", {"i":i,"msg":data})
-        assert entered.wait(3),engine.worker.error
-        for _ in range(3):
-            frame(.016,0,0,0)
-        assert not replies and client_frames == [main]*3
-    finally:
-        release.set()
-    limit = time.monotonic()+4
-    while len(replies)<2 and time.monotonic()<limit:
-        frame(.016,0,0,0)
-        time.sleep(.005)
-    assert [x["i"] for x in replies]==[0,1] and replies[1]["msg"]==data
-    frame(.016,0,0,5)
-    limit = time.monotonic()+3
-    while len(ticks)<3 and time.monotonic()<limit:
-        time.sleep(.01)
-    assert len(ticks)>=3 and set(ticks)=={engine.worker.thread.ident},engine.worker.error
-    engine.worker.Control(game.Reset)
-    engine.Receive(False)
-    print("PASS: concurrent threads, blocked server, independent clock, framed TCP, import guards, SQLite")
-
-
 def CheckRadish(engine,frame,seen):
     """服务端每步后立即运行一次客户端更新，覆盖同帧写入和复位的出拳信号"""
-    from mod.common.bridge import Call
+    from pvz import serverlevel
     game=engine.side_systems["Server"]["core","game"]
     hits=[]
     def setup():
-        engine.worker.active=False
         world=game.world
-        Call("BeginWaves", [])
+        serverlevel.ClearPendingWaves()
         assert world.Plant("ha_fist:radish",1,3)
         plant=world.grid[1,3]
         enemy=world.Create("core:bucket",1,plant.x+55)
@@ -731,9 +811,9 @@ def CheckRadish(engine,frame,seen):
             if int(data["entityId"])==enemy.id:
                 hits.append(data)
         game.ListenForEvent("pvz","engine","ActorHurtServerEvent",game,hit)
-    engine.worker.Control(setup)
+    setup()
     for i in range(44):
-        engine.worker.Control(lambda:engine.ServerFrame(1/30))
+        engine.ServerFrame(1/30)
         frame(1/30,0,0,0)
     assert [hit["damage"] for hit in hits]==[85,85],hits
     assert all(hit["customTag"]=="ha_fist:straight" for hit in hits)
@@ -743,8 +823,8 @@ def CheckRadish(engine,frame,seen):
             if unit.kind=="enemy":
                 api.GetEngineCompFactory().CreateGame(api.GetLevelId()).KillEntity(unit.id)
         engine.ServerFrame(1/30)
-    engine.worker.Control(finish)
-    assert len(seen("ServerFinished"))==1 and not seen("ClientFinished")
+    finish()
+    assert len(seen("ServerFinished"))==1
     engine.Receive(False)
     assert seen("ClientFinished")==seen("ServerFinished")
     return frame

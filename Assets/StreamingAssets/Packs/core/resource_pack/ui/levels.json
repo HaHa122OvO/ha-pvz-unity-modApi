@@ -1,0 +1,142 @@
+{
+  "namespace": "ha",
+  "levels": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "yard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/selector_main_background.jpg"
+        }
+      },
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "162036ab"
+        }
+      },
+      {
+        "slate": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            933,
+            520
+          ],
+          "color": "3c3d54fa"
+        }
+      },
+      {
+        "frame": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            970,
+            552
+          ],
+          "texture": "textures/MenuParts.png",
+          "uv": [
+            669,
+            11
+          ],
+          "uv_size": [
+            181,
+            151
+          ],
+          "nineslice_size": 30
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            86
+          ],
+          "size": [
+            530,
+            51.0
+          ],
+          "text": "白 天 冒 险",
+          "font_size": 34,
+          "color": "ffe184ff"
+        }
+      },
+      {
+        "days": {
+          "type": "grid",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            295
+          ],
+          "size": [
+            845,
+            298
+          ],
+          "grid_dimensions": [
+            5,
+            2
+          ],
+          "collection_name": "levels"
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            533,
+            502
+          ],
+          "size": [
+            215,
+            58
+          ],
+          "$caption": "返回主界面",
+          "font_size": 22,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

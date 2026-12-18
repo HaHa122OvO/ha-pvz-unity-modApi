@@ -1,19 +1,24 @@
 # -*- coding: utf-8 -*-
 """模组引擎、组件注册和事件分发"""
+import pvz.engine
+import pvz.net
 import json
 import math
-import _unity
 from pathlib import Path
 from collections import defaultdict
 from contextlib import contextmanager
 import traceback
 from mod.common import log
-from mod.common.components import ComponentFactory, ClientComponentFactory
-from mod.common.entities import EntityRuntime, BIND_API, START_TICK, END_TICK, CLIENT_FRAME
-from mod.common.bridge import Call
-from mod.client.screen import NativeScreenManager
+from mod.common.entities import START_TICK, END_TICK, CLIENT_FRAME
+from _garden_side import SIDE
+if SIDE == "Client":
+    from mod.client.ui.NativeScreenManager import NativeScreenManager
+    from mod.client.component.engineCompFactoryClient import EngineCompFactoryClient
+else:
+    from mod.server.component.engineCompFactoryServer import EngineCompFactoryServer
+    from mod.server.entityRuntime import EntityRuntime
 from mod.loader import PackLoader, invoke
-from mod.threads import Context, ServerThread
+from mod.threads import Context
 
 
 TICK_SECONDS = 1.0 / 30
@@ -42,31 +47,31 @@ class Engine:
         :return: 无返回值
         :rtype: None
         """
-        self.side_systems = {"Server": {}, "Client": {}}
+        self.side_systems = {SIDE: {}}
         self.instances = []
         self.hooks = []
         self.listeners = defaultdict(list)
         self.mods = []
-        self.native = EntityRuntime(self)
-        self.screens = NativeScreenManager(self)
+        self.native = EntityRuntime(self) if SIDE == "Server" else None
+        self.screens = NativeScreenManager(self) if SIDE == "Client" else None
         self.world = None
         self.tick_count = 0
         self.timers = {}
         self.dirty = False
-        self.level_id = "level:morning"
+        self.level_id = pvz.engine.GetLevelId()
         self.loader = PackLoader()
-        self.factory = ComponentFactory(self)
+        self.factory = EngineCompFactoryServer(self) if SIDE == "Server" else EngineCompFactoryClient(self)
         self.logger = self.factory.CreateLog(self.level_id)
-        _unity.entity(BIND_API)
-        self.player_id = Call("GetLocalPlayerId")
-        self.client_factory = ClientComponentFactory(self)
-        self.input = self.client_factory.CreateInput(self.level_id)
-        self.worker = None
+        self.player_id = pvz.engine.GetLocalPlayerId()
+        self.client_factory = self.factory if SIDE == "Client" else None
+        self.input = self.client_factory.CreateInput(self.level_id) if self.client_factory else None
+        self.last_pointer = None
         self.client_elapsed = 0.0
         self.client_status = "ready"
         self.client_speed = 1
         self.closed = False
-        _unity.SetEventHandler(self.OnNativeEvent)
+        self.console = None
+        pvz.engine.SetEventHandler(self.OnNativeEvent)
 
     @property
     def active_pack(self):
@@ -121,14 +126,16 @@ class Engine:
 
     def initialize(self):
         """
-        先初始化服务端入口，再初始化客户端入口
+        只在本进程初始化当前端的系统
         :return: 无返回值
         :rtype: None
         """
-        self.worker = ServerThread(self)
-        self.worker.Control(lambda: self.InitSide("Server"))
-        Context.side = "Client"
-        self.InitSide("Client")
+        self.InitSide(SIDE)
+        pvz.net.SessionJoin(pvz.engine.GetPlatform() == 2)
+        if SIDE == "Server":
+            self.StartBattle()
+        else:
+            pvz.net.SessionReady()
 
     def InitSide(self, side):
         """
@@ -152,7 +159,6 @@ class Engine:
         """
         self.native.BindBehaviors()
         self.side_systems["Server"]["core", "game"].Start()
-        self.worker.active = True
 
     def DestroySide(self, side):
         """
@@ -163,7 +169,6 @@ class Engine:
         :rtype: None
         """
         if side == "Server":
-            self.worker.active = False
             self.native.Reset()
         for folder, obj in reversed(self.instances):
             if obj.side == side:
@@ -182,22 +187,18 @@ class Engine:
 
     def shutdown(self):
         """
-        先停止战斗线程，再清理客户端和原生回调
+        在当前进程释放玩家、系统和原生回调
         :return: 无返回值
         :rtype: None
         """
         if self.closed:
             return
         self.closed = True
-        if self.worker:
-            try:
-                self.worker.Control(lambda: self.DestroySide("Server"))
-            finally:
-                self.worker.Close()
-        self.screens.Close()
-        self.DestroySide("Client")
-        Context.side = None
-        _unity.SetEventHandler(None)
+        pvz.net.SessionLeave()
+        if self.screens:
+            self.screens.Close()
+        self.DestroySide(SIDE)
+        pvz.engine.SetEventHandler(None)
         self.timers.clear()
         self.listeners.clear()
         self.instances.clear()
@@ -310,27 +311,37 @@ class Engine:
         :type client: int
         :param name: 引擎事件名
         :type name: str
-        :param payload: JSON 参数，无参数时为空字符串
-        :type payload: str
+        :param payload: 本端直接转换的事件字典，无参数时为 None
+        :type payload: dict|None
         :return: 取消标记、伤害数值或表示维持原值的 -1
         :rtype: float
         """
+        if name == "_GuestPlant" and not client:
+            if self.world and self.world.status in ("ready", "playing"):
+                if self.world.Plant(payload["identifier"], payload["row"], payload["col"], paid=True):
+                    self.world.status = "playing"
+                    self.dirty = True
+                    return 1
+            return 0
+        if name == "_AttachEntity" and not client:
+            self.world.AttachEntity(**payload)
+            return 1
         if name == "LevelFinishedEvent":
-            result = json.loads(payload)["result"]
+            result = payload["result"]
             if client:
                 self.client_status = result
             elif self.world is not None:
                 self.world.status = result
         if name == "_BoardFeedback":
-            data = json.loads(payload)
-            Call("BoardFeedback", data["message"], data["sound"])
+            data = payload
+            pvz.clientnet.BoardFeedback(data["message"], data["sound"])
             return -1
         if name == "_Feedback":
-            data = json.loads(payload)
-            _unity.emit(2, data["sound"], 0, 0, 0, 0, data["volume"], 0)
+            data = payload
+            pvz.engine.Emit(2, data["sound"], 0, 0, 0, 0, data["volume"], 0)
             return -1
         if name == "_Timer":
-            data = json.loads(payload)
+            data = payload
             timer = self.timers.get(data["id"])
             if timer:
                 if data["once"]:
@@ -340,7 +351,7 @@ class Engine:
                     callback(*args, **kwargs)
             return -1
         if name in ("_Move", "_Freeze", "_Components"):
-            data = json.loads(payload)
+            data = payload
             unit = self.world.entities.get(data["id"])
             if unit:
                 if name == "_Move":
@@ -363,7 +374,7 @@ class Engine:
         sync = name in ("HealthChangeServerEvent", "EntityRemoveEvent")
         if not sync and not self.listeners.get((side, "pvz", "engine", name)):
             return -1
-        args = json.loads(payload) if payload else None
+        args = payload
         if name == "EntityRemoveEvent" and self.world:
             self.dirty = True
             try:
@@ -431,9 +442,7 @@ class Engine:
         if sender.side == "Server" and targetId not in (None, self.player_id):
             return
         server = sender.side == "Server"
-        Call("PostPacket", server, ["event", sender.namespace, sender.systemName, eventName, eventData])
-        if not server:
-            self.worker.wake.set()
+        pvz.net.PostPacket(server, ["event", sender.namespace, sender.systemName, eventName, eventData])
 
     def Receive(self, server):
         """
@@ -443,12 +452,32 @@ class Engine:
         :return: 是否收到消息
         :rtype: bool
         """
-        packets = Call("ReceivePackets", server)
+        packets = pvz.net.ReceivePackets(server)
         for packet in packets:
             kind = packet[0]
-            if kind == "native" and not server:
+            if kind == "quit" and server:
+                break
+            if kind == ("console" if server else "localConsole"):
+                from mod.common.console import Execute
+                if self.console is None:
+                    self.console = {"__name__": "__console__", "levelId": self.level_id, "CompFactory": self.factory}
+                ok, output = Execute(self.console, SIDE, packet[2])
+                pvz.net.PostPacket(server, ["consoleResult", packet[1], ok, output])
+            elif kind == "ready" and server:
+                pvz.net.SessionReady()
+            elif kind == "pointer" and server:
+                pvz.servernet.ServerPointer(*packet[1:])
+            elif kind == "log" and not server:
+                pvz.engine.Emit(packet[1], packet[2], 0, 0, 0, 0, 0, 0)
+            elif kind == "battle" and not server:
+                data = packet[1]
+                data = pvz.clientnet.ReadBattle(data)
+                self.client_status, self.client_speed = data["status"], data["speed"]
+                self.dispatch("Client", "core", "game", "GardenStateEvent", data)
+            elif kind == "native" and not server:
                 _, name, data = packet
-                self.OnNativeEvent(1, name, json.dumps(data) if data is not None else "")
+                pvz.clientnet.ReadNative(name, data)
+                self.OnNativeEvent(1, name, data)
             elif kind == "screen" and not server:
                 if packet[1]:
                     self.screens.Open()
@@ -459,8 +488,6 @@ class Engine:
                 _, namespace, system, name, data = packet
                 if server:
                     data["playerId"] = self.player_id
-                elif (namespace, system, name) == ("core", "game", "GardenStateEvent"):
-                    self.client_status, self.client_speed = data["status"], data["speed"]
                 self.dispatch("Server" if server else "Client", namespace, system, name, data)
         return bool(packets)
 
@@ -473,14 +500,15 @@ class Engine:
         :rtype: None
         """
         if side == "Server":
-            _unity.entity(START_TICK)
+            pvz.engine.EntityCommand(START_TICK)
             self.tick_count += 1
         self.engine_event(side, "OnScriptTick" + side)
         for obj in tuple(self.side_systems[side].values()):
             with self.scope(obj.folder):
                 obj.Update()
+        pvz.engine.CheckHits()
         if side == "Server":
-            _unity.entity(END_TICK)
+            pvz.engine.EntityCommand(END_TICK)
 
     def ServerFrame(self, dt):
         """
@@ -536,10 +564,18 @@ class Engine:
             finally:
                 log.Flush()
             return
-        if self.worker.error:
-            raise RuntimeError(self.worker.error)
+        if SIDE == "Server":
+            self.ServerFrame(dt)
+            return
+        if key == -2:
+            # 控制台保持双端消息流动，编辑代码不会派发棋盘输入
+            self.Receive(False)
+            return
+        if (x, y) != self.last_pointer:
+            self.last_pointer = (x, y)
+            pvz.net.PostPacket(False, ["pointer", x, y])
         self.Receive(False)
-        _unity.entity(CLIENT_FRAME, 0, dt)
+        pvz.engine.EntityCommand(CLIENT_FRAME, 0, dt, x, y)
         self.input.position = (x, y)
         self.input.key = key
         self.input.dt = dt

@@ -10,6 +10,15 @@
 
 | 事件名 | 接收端 | 触发时机 |
 | :--- | :--- | :--- |
+| [`AddServerPlayerEvent`](#addserverplayerevent) | 服务端 | 服务端系统注册后玩家加入，此时已在玩家列表中 |
+| [`ClientLoadAddonsFinishServerEvent`](#clientloadaddonsfinishserverevent) | 服务端 | 收到客户端脚本就绪的 TCP 通知，每次连接仅触发一次 |
+| [`PlayerIntendLeaveServerEvent`](#playerintendleaveserverevent) | 服务端 | 玩家即将离开，此时仍可查询玩家 |
+| [`DelServerPlayerEvent`](#delserverplayerevent) | 服务端 | 玩家已从服务端列表中移除 |
+| [`OnMobHitMobServerEvent`](#onmobhitmobserverevent) | 服务端 | 开启检测后本端逻辑步检测到重叠，玩家按指针位置计算 |
+| [`WillAddEffectServerEvent`](#willaddeffectserverevent) | 服务端 | 在效果生效前同步触发，可以取消 |
+| [`AddEffectServerEvent`](#addeffectserverevent) | 服务端 | 首次获得持续效果或结算瞬时效果后触发 |
+| [`RefreshEffectServerEvent`](#refresheffectserverevent) | 服务端 | 等级更高或同级时长更长时刷新，单独切换粒子不触发 |
+| [`RemoveEffectServerEvent`](#removeeffectserverevent) | 服务端 | 效果到期、主动移除或实体被清理时触发 |
 | [`LevelFinishedEvent`](#levelfinishedevent) | 服务端 | C# 确认胜负后同步通知，胜利时已提交奖励 |
 | [`LoadServerAddonScriptsAfter`](#loadserveraddonscriptsafter) | 服务端 | 首次完成模组初始化，无参，关卡重开不重复触发 |
 | [`ServerSpawnMobEvent`](#serverspawnmobevent) | 服务端 | 波次或脚本生成敌人时 |
@@ -33,6 +42,8 @@
 
 | 事件名 | 接收端 | 触发时机 |
 | :--- | :--- | :--- |
+| [`RemoveEntityClientEvent`](#removeentityclientevent) | 客户端 | 本地实体或服务端实体镜像被移除，先于 LeaveEntityClientEvent |
+| [`OnMobHitMobClientEvent`](#onmobhitmobclientevent) | 客户端 | 开启检测后本端逻辑步检测到重叠，玩家按指针位置计算 |
 | [`LevelFinishedEvent`](#levelfinishedevent) | 客户端 | 通过 TCP 收到结算结果后在主线程通知 |
 | [`LoadClientAddonScriptsAfter`](#loadclientaddonscriptsafter) | 客户端 | 首次完成客户端脚本初始化，无参 |
 | [`AddEntityClientEvent`](#addentityclientevent) | 客户端 | 客户端收到可见实体时触发，纯客户端实体不提供 isBaby 字段 |
@@ -77,7 +88,7 @@
 
 ## 监听事件
 
-36 个引擎事件、7 个 SDK 调度事件和 5 个内置包战斗事件都在对应端监听。服务端事件在战斗线程处理，客户端事件在 Unity 主线程处理。跨端通知经 C# 本机 TCP 异步送达，本端事件可同步返回取消标记或伤害值。监听时使用本端的引擎命名空间和系统名。监听模组发来的跨端消息时，来源填写发送方的命名空间和系统名，见[双端通信](./PvZ-ModAPI.md#双端通信)。
+47 个引擎事件、7 个 SDK 调度事件和 5 个内置包战斗事件都在对应端监听。服务端事件在战斗进程处理，客户端事件在 Unity 主线程处理。跨端通知经 C# 本机 TCP 异步送达，本端事件可同步返回取消标记或伤害值。监听时使用本端的引擎命名空间和系统名。监听模组发来的跨端消息时，来源填写发送方的命名空间和系统名，见[双端通信](./PvZ-ModAPI.md#双端通信)。
 
 在系统初始化时调用 [`ListenForEvent`](./PvZ-Interfaces.md#listenforevent)。参数栏写“无”的回调只接收 `self`，其余回调另接收一个字典。引擎事件中的实体 ID 为字符串，缺省来源为 `"-1"`，内置包 `core:*` 事件中的实体 ID 为整数。组件工厂接受这两种类型。
 
@@ -106,13 +117,325 @@ class Rules(serverApi.GetServerSystemCls()):
             args["damage"] *= 2
 ```
 
+## AddServerPlayerEvent
+
+服务端
+
+- 描述
+
+  服务端系统注册后玩家加入，此时已在玩家列表中
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| id | str | 玩家或实体 ID |
+| isTransfer | bool | 是否转服，单机为 False |
+| isReconnect | bool | 是否重连，当前为 False |
+| isPeUser | bool | 是否来自移动端 |
+| transferParam | str | 转服参数，单机为空字符串 |
+| uid | int | 离线占位值 0 |
+| proxyId | int | 无代理时为 0 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "AddServerPlayerEvent", self, OnEvent)
+```
+
+## ClientLoadAddonsFinishServerEvent
+
+服务端
+
+- 描述
+
+  收到客户端脚本就绪的 TCP 通知，每次连接仅触发一次
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| playerId | str | 本机玩家 ID |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["playerId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "ClientLoadAddonsFinishServerEvent", self, OnEvent)
+```
+
+## PlayerIntendLeaveServerEvent
+
+服务端
+
+- 描述
+
+  玩家即将离开，此时仍可查询玩家
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| playerId | str | 本机玩家 ID |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["playerId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "PlayerIntendLeaveServerEvent", self, OnEvent)
+```
+
+## DelServerPlayerEvent
+
+服务端
+
+- 描述
+
+  玩家已从服务端列表中移除
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| id | str | 玩家或实体 ID |
+| isTransfer | bool | 是否转服，单机为 False |
+| uid | int | 离线占位值 0 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "DelServerPlayerEvent", self, OnEvent)
+```
+
+## RemoveEntityClientEvent
+
+客户端
+
+- 描述
+
+  本地实体或服务端实体镜像被移除，先于 LeaveEntityClientEvent
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| id | str | 玩家或实体 ID |
+
+- 示例
+
+```python
+import mod.client.extraClientApi as clientApi
+
+def OnEvent(args):
+    print(args["id"])
+
+self.ListenForEvent(clientApi.GetEngineNamespace(), clientApi.GetEngineSystemName(),
+                    "RemoveEntityClientEvent", self, OnEvent)
+```
+
+## OnMobHitMobServerEvent
+
+服务端
+
+- 描述
+
+  开启检测后本端逻辑步检测到重叠，玩家按指针位置计算
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| mobId | str | 已开启检测的玩家或生物 ID |
+| hittedMobList | list[str] | 本步重叠的目标 ID 列表 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["mobId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "OnMobHitMobServerEvent", self, OnEvent)
+```
+
+## OnMobHitMobClientEvent
+
+客户端
+
+- 描述
+
+  开启检测后本端逻辑步检测到重叠，玩家按指针位置计算
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| mobId | str | 已开启检测的玩家或生物 ID |
+| hittedMobList | list[str] | 本步重叠的目标 ID 列表 |
+
+- 示例
+
+```python
+import mod.client.extraClientApi as clientApi
+
+def OnEvent(args):
+    print(args["mobId"])
+
+self.ListenForEvent(clientApi.GetEngineNamespace(), clientApi.GetEngineSystemName(),
+                    "OnMobHitMobClientEvent", self, OnEvent)
+```
+
+## WillAddEffectServerEvent
+
+服务端
+
+- 描述
+
+  在效果生效前同步触发，可以取消
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| entityId | str | 目标实体 ID |
+| effectName | str | 状态效果标识符 |
+| effectDuration | int | 持续或剩余秒数，向上取整 |
+| effectAmplifier | int | 额外等级，0 表示一级 |
+| cancel | bool | 设为 True 取消本次添加或刷新 |
+| damage | float | 瞬时效果预计伤害，实际扣血可能不同 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "WillAddEffectServerEvent", self, OnEvent)
+```
+
+## AddEffectServerEvent
+
+服务端
+
+- 描述
+
+  首次获得持续效果或结算瞬时效果后触发
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| entityId | str | 目标实体 ID |
+| effectName | str | 状态效果标识符 |
+| effectDuration | int | 持续或剩余秒数，向上取整 |
+| effectAmplifier | int | 额外等级，0 表示一级 |
+| damage | float | 瞬时效果实际扣血，持续效果为 0 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "AddEffectServerEvent", self, OnEvent)
+```
+
+## RefreshEffectServerEvent
+
+服务端
+
+- 描述
+
+  等级更高或同级时长更长时刷新，单独切换粒子不触发
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| entityId | str | 目标实体 ID |
+| effectName | str | 状态效果标识符 |
+| effectDuration | int | 持续或剩余秒数，向上取整 |
+| effectAmplifier | int | 额外等级，0 表示一级 |
+| damage | float | 瞬时效果实际扣血，持续效果为 0 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "RefreshEffectServerEvent", self, OnEvent)
+```
+
+## RemoveEffectServerEvent
+
+服务端
+
+- 描述
+
+  效果到期、主动移除或实体被清理时触发
+
+- 参数
+
+| 参数名 | 数据类型 | 说明 |
+| :--- | :--- | :--- |
+| entityId | str | 目标实体 ID |
+| effectName | str | 状态效果标识符 |
+| effectDuration | int | 持续或剩余秒数，向上取整 |
+| effectAmplifier | int | 额外等级，0 表示一级 |
+
+- 示例
+
+```python
+import mod.server.extraServerApi as serverApi
+
+def OnEvent(args):
+    print(args["entityId"])
+
+self.ListenForEvent(serverApi.GetEngineNamespace(), serverApi.GetEngineSystemName(),
+                    "RemoveEffectServerEvent", self, OnEvent)
+```
+
 ## LevelFinishedEvent
 
 服务端、客户端
 
 - 描述
 
-  C# 确认本局胜负后派发。胜利时先提交进度与解锁奖励。每局每端各收到一次，重开后重新计数。服务端在战斗线程同步接收，客户端经 TCP 在主线程接收。事件不可取消，处理时以本次参数为准。
+  C# 确认本局胜负后派发。胜利时先提交进度与解锁奖励。每局每端各收到一次，重开后重新计数。服务端在战斗进程同步接收，客户端经 TCP 在主线程接收。事件不可取消，处理时以本次参数为准。
 
 - 参数
 

@@ -1,0 +1,356 @@
+{
+  "namespace": "ha",
+  "join": {
+    "type": "screen",
+    "controls": [
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "0e1020bc"
+        }
+      },
+      {
+        "wood": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            307
+          ],
+          "size": [
+            608,
+            497
+          ],
+          "texture": "textures/SeedChooser_Background.png"
+        }
+      },
+      {
+        "titleBoard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            87
+          ],
+          "size": [
+            538,
+            69
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg",
+          "uv": [
+            294,
+            61
+          ],
+          "uv_size": [
+            699,
+            83
+          ]
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            86
+          ],
+          "size": [
+            390,
+            38
+          ],
+          "color": "ffe483ff",
+          "text": "加入对局",
+          "font_size": 29,
+          "outline": true
+        }
+      },
+      {
+        "pea": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            236,
+            475
+          ],
+          "size": [
+            128,
+            128
+          ],
+          "texture": "textures/pea0.png"
+        }
+      },
+      {
+        "flower": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            832,
+            475
+          ],
+          "size": [
+            128,
+            128
+          ],
+          "texture": "textures/flower0.png"
+        }
+      },
+      {
+        "ipLabel": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            371,
+            182
+          ],
+          "size": [
+            152,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "房主 IP",
+          "font_size": 22,
+          "outline": true
+        }
+      },
+      {
+        "ipBoard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            182
+          ],
+          "size": [
+            352,
+            61
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg",
+          "uv": [
+            646,
+            233
+          ],
+          "uv_size": [
+            376,
+            258
+          ]
+        }
+      },
+      {
+        "ip": {
+          "type": "text_edit_box",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            182
+          ],
+          "size": [
+            320,
+            46
+          ],
+          "font_size": 20,
+          "hint": "留空自动查找局域网对局",
+          "max_length": 15,
+          "color": "171624dd"
+        }
+      },
+      {
+        "portLabel": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            371,
+            258
+          ],
+          "size": [
+            152,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "端口",
+          "font_size": 22,
+          "outline": true
+        }
+      },
+      {
+        "portBoard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            258
+          ],
+          "size": [
+            352,
+            61
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg",
+          "uv": [
+            646,
+            233
+          ],
+          "uv_size": [
+            376,
+            258
+          ]
+        }
+      },
+      {
+        "port": {
+          "type": "text_edit_box",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            258
+          ],
+          "size": [
+            320,
+            46
+          ],
+          "font_size": 20,
+          "hint": "填写房主画面上的端口",
+          "max_length": 5,
+          "color": "171624dd"
+        }
+      },
+      {
+        "levelLabel": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            371,
+            334
+          ],
+          "size": [
+            152,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "关卡 ID",
+          "font_size": 22,
+          "outline": true
+        }
+      },
+      {
+        "levelBoard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            334
+          ],
+          "size": [
+            352,
+            61
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg",
+          "uv": [
+            646,
+            233
+          ],
+          "uv_size": [
+            376,
+            258
+          ]
+        }
+      },
+      {
+        "level": {
+          "type": "text_edit_box",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            599,
+            334
+          ],
+          "size": [
+            320,
+            46
+          ],
+          "font_size": 20,
+          "hint": "填写本局编号，不区分大小写",
+          "max_length": 32,
+          "color": "171624dd"
+        }
+      },
+      {
+        "status": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            404
+          ],
+          "size": [
+            505,
+            66
+          ],
+          "color": "ffdb8cff",
+          "text": "与房主共享阳光、种子冷却和草坪",
+          "font_size": 18,
+          "outline": true
+        }
+      },
+      {
+        "back": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            418,
+            479
+          ],
+          "size": [
+            152,
+            56
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "返回",
+          "font_size": 20
+        }
+      },
+      {
+        "connect": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            648,
+            478
+          ],
+          "size": [
+            194,
+            53
+          ],
+          "texture": "textures/SeedChooser_Button.png",
+          "text": "加入对局",
+          "font_size": 20
+        }
+      }
+    ]
+  }
+}

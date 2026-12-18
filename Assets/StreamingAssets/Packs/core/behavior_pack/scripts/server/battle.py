@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """关卡实体和战斗组件"""
+import pvz.engine
 from copy import deepcopy
 from ..common.board import Center
 from math import isfinite
 from mod.common import entities as native
-from mod.common.bridge import Call
-import _unity
 from types import SimpleNamespace
 import mod.server.extraServerApi as serverApi
 
@@ -15,11 +14,11 @@ levelId = serverApi.GetLevelId()
 Config = CompFactory.CreateGame(levelId)
 
 class Battle:
-    """单局战斗的实体、棋盘和出怪时间表"""
+    """单局战斗的脚本实体、棋盘和行为"""
 
     def __init__(self, level, playSound):
         """
-        按关卡配置初始化棋盘与首波敌人
+        按关卡配置初始化棋盘并挂接实体行为
         :param level: 关卡配置字典
         :type level: dict
         :param playSound: 下发音效事件的服务端函数
@@ -28,6 +27,7 @@ class Battle:
         :rtype: None
         """
         self.PlaySound = playSound
+        self.biteSound = 0
         self.speed = 1
         Config.BeginLevel(self)
         self.entities = {}
@@ -37,16 +37,11 @@ class Battle:
         self.time = 0
         self.runtime = Config.GetEntityRuntime()
         self.runtime.SetRows(level.get("rows", list(range(5))))
-        self.wave = 0
         self.status = "ready"
         self.sun = level["sun"]
         self.next_sun = 4
-        self.total = Call("BeginWaves", level["waves"])
-        self.spawned = 0
-        self.wave_count = len(level["waves"])
         for name, row, col in level["plants"]:
             self.Plant("core:" + name, row, col)
-        self.SpawnWave()
         if "rows" not in level:
             self.DropSun(412, 232, 25, 232)
             self.DropSun(563, 425, 25, 425)
@@ -69,12 +64,34 @@ class Battle:
         :return: 实例，生成事件取消时返回 None
         :rtype: SimpleNamespace|None
         """
-        definition = Config.GetEntityConfig(identifier)
-        components = deepcopy(definition["components"])
         if entityId is None:
             entityId = self.runtime.Spawn(identifier, row, x, direction)
         if not entityId:
             return None
+        unit = self.AttachEntity(entityId, identifier, row, x, direction, col)
+        self.runtime.Announce(unit.id)
+        return unit
+
+    def AttachEntity(self, entityId, identifier, row, x, direction=1, col=None):
+        """
+        为宿主已经创建的实体挂接脚本镜像和自定义行为
+        :param entityId: 本局原生实体编号
+        :type entityId: int
+        :param identifier: 带命名空间的实体标识符
+        :type identifier: str
+        :param row: 棋盘行号
+        :type row: int
+        :param x: 画布横坐标
+        :type x: float
+        :param direction: 行进方向
+        :type direction: int
+        :param col: 植物所在列，其他实体为空
+        :type col: int|None
+        :return: 已挂接自定义行为的脚本实例
+        :rtype: SimpleNamespace
+        """
+        definition = Config.GetEntityConfig(identifier)
+        components = deepcopy(definition["components"])
         health = components.get("ha:health", {}).get("value", 1)
         unit = SimpleNamespace(id=entityId, name=identifier, kind=definition["description"]["kind"],
                                row=row, x=x, col=col, age=0, direction=direction, flash=0, attack=0,
@@ -83,7 +100,6 @@ class Battle:
         if col is not None:
             self.grid[row, col] = unit
         self.runtime.Attach(unit)
-        self.runtime.Announce(unit.id)
         return unit
 
     def Plant(self, name, row, col, paid=False):
@@ -181,19 +197,6 @@ class Battle:
         if health["value"] <= 0:
             self.effects.append([target.x, Center(target.row, 0)[1], .36])
 
-    def SpawnWave(self):
-        """
-        按当前战斗时间生成已到出场时间的敌人
-        :return: 无返回值
-        :rtype: None
-        """
-        for wave, entry in Call("DueEnemies", self.time):
-            self.spawned += 1
-            if wave > self.wave:
-                self.PlaySound("FinalWave" if wave == self.wave_count - 1 else "groan1")
-            self.wave = wave
-            self.Create("core:" + entry[2], entry[1], entry[3] if len(entry) > 3 else 1010)
-
     def DropSun(self, x, y, amount, target):
         """
         生成一颗可收集的阳光
@@ -219,7 +222,6 @@ class Battle:
         :rtype: None
         """
         self.time += dt
-        self.SpawnWave()
         if self.time >= self.next_sun:
             self.DropSun(262 + int(self.next_sun * 97) % 575, 76, 25, 165 + int(self.next_sun * 53) % 360)
             self.next_sun += 5
@@ -241,7 +243,7 @@ class Battle:
             result = self.runtime.Step(u, dt)
             if result:
                 self.Apply(u, *result)
-        _unity.entity(native.RESOLVE_BATTLE)
+        pvz.engine.EntityCommand(native.RESOLVE_BATTLE)
 
 
 
@@ -279,7 +281,9 @@ class Battle:
             self.Remove(unit)
         elif action == native.BITE:
             self.Damage(self.entities.get(a), b, unit)
-            self.PlaySound("chomp1", .24)
+            sounds = ("chomp1", "chomp2", "chompsoft")
+            self.PlaySound(sounds[self.biteSound % len(sounds)], .24)
+            self.biteSound += 1
         elif action == native.LANDED:
             targets = self.runtime.GetVictims(a)
             for target in targets:

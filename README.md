@@ -10,7 +10,9 @@
 2. 使用 Windows x64 打开项目。首次导入需要 Git 和网络连接，以便 Unity Package Manager 解析依赖。等待脚本编译完成。
 3. 打开 [GardenMenu.unity](Assets/Scenes/GardenMenu.unity)，点击播放，进入冒险并选卡。直接打开 [MorningGarden.unity](Assets/Scenes/MorningGarden.unity) 可以调试战斗。
 
-仓库带有运行时，写模组无需单独安装 Python。安卓 ARM64 已做静态检查，尚未在设备上验证。当前为开发版。
+仓库带有运行时，写模组无需单独安装 Python。安卓 ARM64 只完成静态检查，独立服务所需的 `libGardenServer.so` 尚未提供。当前为开发版。
+
+Windows 编辑器开发需要 .NET 8 SDK 或带有 .NET 8 目标包和运行时的更新 SDK。进入战斗时编辑器增量编译 [GardenServer](Server/GardenServer.csproj)。[状态效果配置示例](Docs/PvZ-ModAPI.md#状态效果配置) · [双进程测试](Native/Runtime.md#通信和测试)
 
 ## 第一个模组
 
@@ -37,8 +39,12 @@
 | [Native](Native) | CPython C 桥与平台编译脚本 |
 | [Tests/NativeEvents](Tests/NativeEvents) | Windows 回归和安卓静态检查 |
 
-服务端以每秒 30 个逻辑步推进对局。客户端在 Unity 主线程绘制，两端在同一进程中通过本机 TCP 交换消息。
+服务端以每秒 30 个逻辑步推进对局。客户端在 Unity 主线程绘制，独立战斗进程和 Unity 通过本机 TCP 交换输入、事件和战斗快照。
+
+从主菜单「加入对局」输入对局左下角的端口和关卡 ID，IP 留空可在局域网查找。访客可以共同种植，阳光和冷却共享。仅在可信网络使用，详见[局域网协作种植](Docs/PvZ-ModAPI.md#局域网协作种植)。
 
 ## 许可与资源
+
+选卡、图鉴、温室、对局进度条以及部分角色贴图和音效来自提供的 `PvZ-TV-1.1.5.zip`，原目录为 `app/src/main/assets/files/{images,reanim,sounds}`。中文版主菜单沿用项目原有布局。
 
 本项目原创代码采用 [MIT](LICENSE) 许可。保留 [PvZ-Unity](Assets/StreamingAssets/PvZ-Unity-LICENSE.txt)、[sqlite-net](Assets/Plugins/SQLite-LICENSE.txt) 和 [CPython](Native/Runtime.md) 的许可说明。名称、商标、美术、字体、音频及其他第三方内容归各自权利人所有，项目 MIT 许可不授予这些内容的使用权。该项目与官方无隶属关系。

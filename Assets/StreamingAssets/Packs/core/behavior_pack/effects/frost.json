@@ -1,0 +1,14 @@
+{
+  "format_version": "1.0.0",
+  "garden:effect": {
+    "identifier": "ha:frost",
+    "color": [
+      131,
+      223,
+      255
+    ],
+    "speed_multiplier": 0.5,
+    "particles": 6,
+    "instant_damage": 0
+  }
+}

@@ -7,7 +7,17 @@ using System.Runtime.InteropServices;
 // 命令与 mod/common/entities.py 对应，所有 ID 都是本局的正整数
 internal static partial class GardenEntities
 {
-    /// <summary>定义原生实体命令的回调签名，返回写入结果缓冲区的数值个数</summary>
+    /// <summary>
+    /// 定义原生实体命令的回调签名，返回写入结果缓冲区的数值个数
+    /// </summary>
+    /// <param name="op">实体操作编号</param>
+    /// <param name="id">实体实例编号或类型编号，按操作确定</param>
+    /// <param name="a">第一个数值参数，含义由操作编号决定</param>
+    /// <param name="b">第二个数值参数，含义由操作编号决定</param>
+    /// <param name="c">第三个数值参数，含义由操作编号决定</param>
+    /// <param name="d">第四个数值参数，含义由操作编号决定</param>
+    /// <param name="output">由调用方提供的数值结果缓冲区</param>
+    /// <returns>写入缓冲区的元素数量，失败时返回负一</returns>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int EntityCall(int op, int id, double a, double b, double c, double d, IntPtr output);
     internal static readonly EntityCall Callback = Execute;
@@ -24,7 +34,10 @@ internal static partial class GardenEntities
         public double Health, Cost, Cooldown, Ready, Interval, Speed, Damage, Range, SlamDamage;
         public bool Walker, Vault, Trigger;
         public int Burst = 1, BlastRows;
-        public double Slow, Fuse, Radius, BlastDamage, Chomp, Digest;
+        public EffectType OnHit;
+        public double Duration;
+        public int Amplifier;
+        public double Fuse, Radius, BlastDamage, Chomp, Digest;
     }
 
     sealed class Unit
@@ -32,18 +45,21 @@ internal static partial class GardenEntities
         public int Id, Row, Direction, Owner, Col = -1;
         public bool Announced, Visible, Changing;
         public double TickTime, LastHurt, MaxHealth, Y, Angle;
-        public bool Immune, Blocked, Frozen;
+        public bool Immune, Blocked, Frozen, JustStarted;
         public List<string> Tags;
         public Newtonsoft.Json.Linq.JObject Data, Overrides;
         public string SavedData;
         public int HurtTicks, Shots;
         public bool Jumped;
-        public double Age, Slow, Jump;
+        public double Age, Jump;
+        public Dictionary<string,Effect> Effects;
+        public bool Applying;
         public HashSet<int> PassThrough;
         public Definition Type;
         public SpriteState Sprite;
         public double Elapsed;
         public Dictionary<int,float> Variables;
+        public double ChewTime = -1;
         public double X, Health, Attack, Shot = .3, Bite = .3, Landing = -1;
     }
 
@@ -53,20 +69,30 @@ internal static partial class GardenEntities
     [ThreadStatic] static double[] result;
     [ThreadStatic] static int depth;
     static int serial;
+
+    /// <summary>
+    /// 当前关卡可用的阳光数量
+    /// </summary>
     internal static int Sun { get; private set; }
 
-    /// <summary>将阳光余额限制在非负整数范围，拒绝非数值输入</summary>
+    /// <summary>
+    /// 将阳光余额限制在非负整数范围，拒绝非数值输入
+    /// </summary>
+    /// <param name="value">变更后的阳光数值</param>
+    /// <returns>限定在非负整数范围的阳光余额</returns>
     static int Balance(double value)
     {
         if (double.IsNaN(value)) throw new ArgumentOutOfRangeException(nameof(value));
         return (int)Math.Max(0, Math.Min(int.MaxValue, value));
     }
 
-    /// <summary>释放当前包的实体、类型、计时器和事件状态，准备重新加载</summary>
+    /// <summary>
+    /// 释放当前包的实体、类型、计时器和事件状态，准备重新加载
+    /// </summary>
     internal static void Clear()
     {
         SaveWorldData();
-        GardenTransport.Close();
+        ResetSession();
         timers.Clear();
         tickMillis=0;
         levelData=null;
@@ -74,6 +100,7 @@ internal static partial class GardenEntities
         tickTypes.Clear();
         hurtCooldown = 0;
         GardenEvents.Reset();
+        levelConfig = null;
         ClearPacks();
         types.Clear();
         byName.Clear();
@@ -83,11 +110,14 @@ internal static partial class GardenEntities
         Reset();
     }
 
-    /// <summary>重开对局时清除实体、阳光和冷却，保留已加载的类型及递增编号</summary>
+    /// <summary>
+    /// 重开对局时清除实体、阳光和冷却，保留已加载的类型及递增编号
+    /// </summary>
     static void Reset()
     {
         foreach (int id in new List<int>(units.Keys)) RemoveUnit(id, clearing: true);
         units.Clear();
+        watching.RemoveWhere(id=>id!=LocalId);
         victims.Clear();
         clientActors.Clear();
         GardenDrawing.Clear();
@@ -98,7 +128,14 @@ internal static partial class GardenEntities
         foreach (var type in types.Values) type.Ready = 0;
     }
 
-    /// <summary>按类型创建独立实例并初始化生命值和动画，暂不通知客户端</summary>
+    /// <summary>
+    /// 按类型创建独立实例并初始化生命值和动画，暂不通知客户端
+    /// </summary>
+    /// <param name="type">实体类型编号</param>
+    /// <param name="row">棋盘行号</param>
+    /// <param name="x">画布横坐标</param>
+    /// <param name="direction">行进方向，正一向右，负一向左</param>
+    /// <returns>尚未通知客户端的原生实体</returns>
     static Unit Spawn(int type, int row, double x, int direction)
     {
         var def = types[type];
@@ -109,7 +146,33 @@ internal static partial class GardenEntities
         return u;
     }
 
-    /// <summary>执行原生实体请求，为事件中的嵌套调用隔离返回缓冲区</summary>
+    /// <summary>
+    /// 统一处理脚本创建和关卡生成的实体，在挂接行为前派发可取消的出怪事件
+    /// </summary>
+    /// <param name="type">实体类型编号</param>
+    /// <param name="row">棋盘行号</param>
+    /// <param name="x">出生横坐标</param>
+    /// <param name="direction">行进方向</param>
+    /// <returns>原生实体，取消生成时返回空引用</returns>
+    static Unit TrySpawn(int type, int row, double x, int direction)
+    {
+        var unit = Spawn(type, row, x, direction);
+        if (unit.Type.Kind != Kind.Enemy || !CancelSpawn(unit)) return unit;
+        units.Remove(unit.Id);
+        return null;
+    }
+
+    /// <summary>
+    /// 执行原生实体请求，为事件中的嵌套调用隔离返回缓冲区
+    /// </summary>
+    /// <param name="op">实体操作编号</param>
+    /// <param name="id">实体实例编号或类型编号，按操作确定</param>
+    /// <param name="a">第一个数值参数，含义由操作编号决定</param>
+    /// <param name="b">第二个数值参数，含义由操作编号决定</param>
+    /// <param name="c">第三个数值参数，含义由操作编号决定</param>
+    /// <param name="d">第四个数值参数，含义由操作编号决定</param>
+    /// <param name="output">由调用方提供的数值结果缓冲区</param>
+    /// <returns>写入缓冲区的元素数量，异常时返回负一</returns>
     [AOT.MonoPInvokeCallback(typeof(EntityCall))]
     static int Execute(int op, int id, double a, double b, double c, double d, IntPtr output)
     {
@@ -132,14 +195,26 @@ internal static partial class GardenEntities
         finally { result = previous; depth--; }
     }
 
-    /// <summary>按操作码执行实体或棋盘命令，返回写入结果数组的元素数</summary>
+    /// <summary>
+    /// 按操作码执行实体或棋盘命令，返回写入结果数组的元素数
+    /// </summary>
+    /// <param name="op">实体操作编号</param>
+    /// <param name="id">实体实例编号或类型编号，按操作确定</param>
+    /// <param name="a">第一个数值参数，含义由操作编号决定</param>
+    /// <param name="b">第二个数值参数，含义由操作编号决定</param>
+    /// <param name="c">第三个数值参数，含义由操作编号决定</param>
+    /// <param name="d">第四个数值参数，含义由操作编号决定</param>
+    /// <returns>本次命令写入的结果数量</returns>
     static int Command(Op op, int id, double a, double b, double c, double d)
     {
+        if (GardenTransport.Connected && !GardenTransport.Server &&
+            op!=Op.BindApi && op!=Op.Query && op!=Op.ClientFrame)
+            throw new InvalidOperationException("客户端无权执行战斗命令");
         switch (op)
         {
             case Op.BindApi:
                 GardenModApi.Bind();
-                GardenTransport.Open();
+
 #if UNITY_5_3_OR_NEWER
                 gameVersion = UnityEngine.Application.version;
 #endif
@@ -151,16 +226,14 @@ internal static partial class GardenEntities
                 break;
             case Op.ClientFrame:
                 // 在客户端持有解释器锁期间读取音源绑定的实体位置
+                PointerX=b; PointerY=c;
                 AudioUpdate?.Invoke((float)a);
                 AdvanceTimers(true,a);
                 foreach (var local in clientActors.Values) AdvanceSprite(local,a);
                 break;
             case Op.Reset: Reset(); break;
             case Op.Spawn:
-                var spawned = Spawn(id, (int)a, b, (int)c);
-                if (spawned.Type.Kind == Kind.Enemy && CancelSpawn(spawned))
-                    units.Remove(spawned.Id);
-                else result[0] = spawned.Id;
+                result[0] = TrySpawn(id, (int)a, b, (int)c)?.Id ?? 0;
                 return 1;
             case Op.IsEntityAlive: result[0] = IsEntityAlive(id) ? 1 : 0; return 1;
             case Op.DestroyEntity: result[0] = DestroyEntity(id) ? 1 : 0; return 1;
@@ -194,7 +267,7 @@ internal static partial class GardenEntities
                 return 1;
             case Op.Loaded:
                 GardenEvents.Server("LoadServerAddonScriptsAfter");
-                GardenEvents.Client("LoadClientAddonScriptsAfter");
+
                 break;
             case Op.Query:
                 int slot = (int)a;
@@ -208,23 +281,33 @@ internal static partial class GardenEntities
                     bool variableChanged = ReadVariable(actor,slot) != (float)c;
                     actor.Variables[slot] = (float)c;
                     // 客户端可能在下个服务端逻辑步前复位脉冲，写入时立即检查状态但不推进播放时间
-                    if (variableChanged && !actor.Frozen) AdvanceSprite(actor,0);
+                    if (variableChanged && !actor.Frozen)
+                    {
+                        var before=actor.Sprite;
+                        AdvanceSprite(actor,0);
+                        if (actor.Sprite!=before) actor.JustStarted=true;
+                    }
                 }
                 result[0] = ReadVariable(actor,slot);
                 return 1;
             case Op.Step:
                 var u = units[id];
                 if (u.HurtTicks > 0) u.HurtTicks--;
-                EntityTick(u, a);
-                var action = !u.Blocked && units.ContainsKey(id) ? Step(u, a, (int)b) : Action.None;
-                if (!u.Frozen) AdvanceSprite(u,a);
+                double scaled=TickEffects(u,a);
+                if (units.ContainsKey(id)) EntityTick(u, a);
+                var action = !u.Blocked && units.ContainsKey(id) ? Step(u, scaled, (int)b) : Action.None;
+#if GARDEN_FIXTURE
+                // 单解释器逐步测试不建立客户端镜像，按同样的逻辑步推进动画
+                if (!GardenTransport.Connected && !u.Frozen) AdvanceSprite(u,a);
+#endif
                 result[0] = u.X;
                 result[1] = u.Attack;
                 result[2] = u.Landing;
                 result[3] = (int)action;
                 if (u.Type.Kind == Kind.Enemy)
                 {
-                    result[6] = u.Slow;
+                    // 啃咬进度与实际伤害共用时钟，减速或冻结时动画同步变化
+                    result[6] = u.ChewTime;
                     result[7] = u.Jump > 0 ? u.Jump : u.Jumped ? -1 : 0;
                 }
                 return 8;
@@ -268,14 +351,20 @@ internal static partial class GardenEntities
         return 0;
     }
 
-    /// <summary>推进单个实体的移动、攻击和技能计时，将本步动作交给脚本同步</summary>
+    /// <summary>
+    /// 推进单个实体的移动、攻击和技能计时，将本步动作交给脚本同步
+    /// </summary>
+    /// <param name="u">参与本步模拟的实体</param>
+    /// <param name="dt">本步经过的秒数</param>
+    /// <param name="flags">禁用原生移动与攻击的标记位</param>
+    /// <returns>实体本步产生的战斗动作</returns>
     static Action Step(Unit u, double dt, int flags)
     {
         u.Age += dt;
-        u.Slow = Math.Max(0, u.Slow - dt);
-        if (u.Slow > 0) dt *= .5;
         u.Attack -= dt;
         u.Shot -= dt;
+        double nextChew=u.ChewTime<0 ? 0 : u.ChewTime+dt;
+        u.ChewTime=-1;
         u.Bite -= dt;
         var type = u.Type;
         bool move = (flags & 1) == 0, attack = (flags & 2) == 0;
@@ -311,6 +400,7 @@ internal static partial class GardenEntities
             else if (attack)
             {
                 u.Attack = .2;
+                u.ChewTime=nextChew;
                 if (u.Bite <= 0)
                 {
                     u.Bite = .5;
@@ -388,7 +478,15 @@ internal static partial class GardenEntities
         return Action.None;
     }
 
-    /// <summary>根据发射方向创建弹体，点燃转化时沿用原发射者</summary>
+    /// <summary>
+    /// 根据发射方向创建弹体，点燃转化时沿用原发射者
+    /// </summary>
+    /// <param name="source">发射抛射物的实体</param>
+    /// <param name="type">实体类型编号</param>
+    /// <param name="direction">行进方向，正一向右，负一向左</param>
+    /// <param name="convert">是否允许转换抛射物类型</param>
+    /// <param name="target">追踪目标编号，负一表示没有目标</param>
+    /// <returns>发射产生的动作类型</returns>
     static Action Fire(Unit source, int type, int direction, bool convert, int target = -1)
     {
         double x = source.X + (convert ? 0 : direction * 27);
@@ -407,7 +505,12 @@ internal static partial class GardenEntities
     }
 
     // 沿本帧整段轨迹取最先接触的目标，支持向左发射和高速弹体
-    /// <summary>沿本步运动轨迹选择最先碰到的目标，避免高速弹体跳过敌人</summary>
+    /// <summary>
+    /// 沿本步运动轨迹选择最先碰到的目标，避免高速弹体跳过敌人
+    /// </summary>
+    /// <param name="shot">本步飞行的抛射物</param>
+    /// <param name="dt">本步经过的秒数</param>
+    /// <returns>飞行、命中或离场产生的动作</returns>
     static Action Fly(Unit shot, double dt)
     {
         double distance = shot.Type.Speed * dt;
@@ -439,6 +542,8 @@ internal static partial class GardenEntities
                 shot.PassThrough.Add(hit.Id);
                 return Action.None;
             }
+            if (shot.Type.OnHit!=null && units.ContainsKey(hit.Id))
+                ApplyEffect(hit,shot.Type.OnHit,shot.Type.Duration,shot.Type.Amplifier,true);
             result[4] = hit.Id;
             result[5] = shot.Type.Damage;
             return Action.Hit;

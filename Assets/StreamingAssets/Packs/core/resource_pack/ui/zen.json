@@ -1,0 +1,408 @@
+{
+  "namespace": "ha",
+  "zen": {
+    "type": "screen",
+    "$music": "zengarden",
+    "controls": [
+      {
+        "glass": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/Background_Greenhouse.jpg",
+          "uv": [
+            150,
+            72
+          ],
+          "uv_size": [
+            980,
+            551
+          ]
+        }
+      },
+      {
+        "shelves": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            334
+          ],
+          "size": [
+            908,
+            441
+          ],
+          "renderer": "shelves",
+          "points": [
+            [
+              218,
+              155
+            ],
+            [
+              309,
+              150
+            ],
+            [
+              398,
+              146
+            ],
+            [
+              490,
+              154
+            ],
+            [
+              585,
+              154
+            ],
+            [
+              673,
+              146
+            ],
+            [
+              761,
+              151
+            ],
+            [
+              849,
+              155
+            ],
+            [
+              212,
+              259
+            ],
+            [
+              302,
+              255
+            ],
+            [
+              393,
+              259
+            ],
+            [
+              483,
+              264
+            ],
+            [
+              594,
+              261
+            ],
+            [
+              684,
+              259
+            ],
+            [
+              771,
+              255
+            ],
+            [
+              866,
+              259
+            ],
+            [
+              183,
+              367
+            ],
+            [
+              283,
+              367
+            ],
+            [
+              378,
+              367
+            ],
+            [
+              474,
+              367
+            ],
+            [
+              596,
+              367
+            ],
+            [
+              692,
+              367
+            ],
+            [
+              793,
+              367
+            ],
+            [
+              888,
+              367
+            ],
+            [
+              175,
+              475
+            ],
+            [
+              274,
+              475
+            ],
+            [
+              373,
+              475
+            ],
+            [
+              471,
+              475
+            ],
+            [
+              604,
+              475
+            ],
+            [
+              702,
+              475
+            ],
+            [
+              800,
+              475
+            ],
+            [
+              898,
+              475
+            ]
+          ]
+        }
+      },
+      {
+        "tools": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            363,
+            36
+          ],
+          "size": [
+            705,
+            69
+          ],
+          "texture": "textures/MainPanel.png",
+          "uv": [
+            77,
+            0
+          ],
+          "uv_size": [
+            368,
+            87
+          ],
+          "nineslice_size": 12
+        }
+      },
+      {
+        "previous@ha.button": {
+          "offset": [
+            51,
+            36
+          ],
+          "size": [
+            61,
+            48
+          ],
+          "$caption": "‹",
+          "font_size": 24,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.previous",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "sample": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            122,
+            36
+          ],
+          "size": [
+            55,
+            56
+          ],
+          "renderer": "sample"
+        }
+      },
+      {
+        "following@ha.button": {
+          "offset": [
+            192,
+            36
+          ],
+          "size": [
+            61,
+            48
+          ],
+          "$caption": "›",
+          "font_size": 24,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.following",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "grow@ha.button": {
+          "offset": [
+            287,
+            36
+          ],
+          "size": [
+            110,
+            48
+          ],
+          "$caption": "摆放",
+          "font_size": 18,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.grow",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "move@ha.button": {
+          "offset": [
+            398,
+            36
+          ],
+          "size": [
+            110,
+            48
+          ],
+          "$caption": "移动",
+          "font_size": 18,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.move",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "water@ha.button": {
+          "offset": [
+            509,
+            36
+          ],
+          "size": [
+            110,
+            48
+          ],
+          "$caption": "浇水",
+          "font_size": 18,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.water",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "remove@ha.button": {
+          "offset": [
+            620,
+            36
+          ],
+          "size": [
+            110,
+            48
+          ],
+          "$caption": "收起",
+          "font_size": 18,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.remove",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            986,
+            36
+          ],
+          "size": [
+            137,
+            54
+          ],
+          "$caption": "返回",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "snail": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            130,
+            547
+          ],
+          "size": [
+            74,
+            51
+          ],
+          "renderer": "snail"
+        }
+      },
+      {
+        "status": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            535,
+            576
+          ],
+          "size": [
+            530,
+            28.5
+          ],
+          "text": "#garden",
+          "font_size": 19,
+          "color": "ffe17bff"
+        }
+      }
+    ]
+  }
+}

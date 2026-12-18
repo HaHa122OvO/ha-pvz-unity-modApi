@@ -1,0 +1,223 @@
+{
+  "namespace": "ha",
+  "zombies": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "base": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/Almanac_ZombieBack.jpg",
+          "uv": [
+            0,
+            58
+          ],
+          "uv_size": [
+            1280,
+            662
+          ]
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            39
+          ],
+          "size": [
+            530,
+            34.5
+          ],
+          "text": "大图鉴 — 僵尸",
+          "font_size": 23,
+          "color": "90ee69ff"
+        }
+      },
+      {
+        "collection": {
+          "type": "grid",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            345,
+            303
+          ],
+          "size": [
+            411,
+            452
+          ],
+          "grid_dimensions": [
+            5,
+            6
+          ],
+          "collection_name": "zombies"
+        }
+      },
+      {
+        "terrain": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            807,
+            205
+          ],
+          "size": [
+            188,
+            148
+          ],
+          "texture": "textures/Almanac_GroundDay.jpg"
+        }
+      },
+      {
+        "card": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            805,
+            301
+          ],
+          "size": [
+            310,
+            462
+          ],
+          "texture": "textures/Almanac_ZombieCard.png"
+        }
+      },
+      {
+        "specimen": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            807,
+            205
+          ],
+          "size": [
+            98,
+            102
+          ],
+          "renderer": "specimen"
+        }
+      },
+      {
+        "article": {
+          "type": "custom",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            805,
+            415
+          ],
+          "size": [
+            244,
+            156
+          ],
+          "renderer": "article"
+        }
+      },
+      {
+        "directory@ha.button": {
+          "offset": [
+            205,
+            566
+          ],
+          "size": [
+            180,
+            46
+          ],
+          "$caption": "图鉴索引",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.directory",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "switch@ha.button": {
+          "offset": [
+            425,
+            566
+          ],
+          "size": [
+            180,
+            46
+          ],
+          "$caption": "查看植物",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.switch",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "next@ha.button": {
+          "offset": [
+            610,
+            566
+          ],
+          "size": [
+            124,
+            46
+          ],
+          "$caption": "下一页",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.next",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            851,
+            566
+          ],
+          "size": [
+            150,
+            46
+          ],
+          "$caption": "关闭",
+          "font_size": 19,
+          "sound_name": "paper",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

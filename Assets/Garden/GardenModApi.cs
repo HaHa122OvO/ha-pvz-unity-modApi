@@ -4,63 +4,46 @@ using System.Runtime.InteropServices;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-// 通过 CPython 的 C API 给当前解释器注册 _unity.Call，不需要重新加载编辑器已占用的 DLL
+/// <summary>
+/// 注册当前进程可用的原生模块，处理 C 与 C# 之间的参数转换
+/// </summary>
 internal static class GardenModApi
 {
-    /// <summary>定义仅接收一个 Python 对象的原生扩展方法</summary>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    delegate IntPtr Call(IntPtr module, IntPtr arg);
-    [StructLayout(LayoutKind.Sequential)]
-    struct Method { public IntPtr name, function; public int flags; public IntPtr doc; }
-    /// <summary>查找或创建当前解释器中的模块并返回借用引用</summary>
-    [DllImport(Python, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr PyImport_AddModule(string name);
-    /// <summary>把以空项结尾的 C 函数表注册到 Python 模块</summary>
-    [DllImport(Python, CallingConvention=CallingConvention.Cdecl)] static extern int PyModule_AddFunctions(IntPtr module, IntPtr methods);
-    /// <summary>获取 Python 字符串的 UTF-8 缓冲区，调用方不释放该指针</summary>
-    [DllImport(Python, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr PyUnicode_AsUTF8(IntPtr value);
-    /// <summary>将 UTF-8 返回值复制为由解释器管理的新字符串</summary>
-    [DllImport(Python, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr PyUnicode_FromString([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
-    static readonly Call callback = Invoke;
-    static IntPtr table, methodName;
-    static int thread;
-#if UNITY_ANDROID && !UNITY_EDITOR
-    const string Python = "python3.14";
-#else
-    const string Python = "python313";
-#endif
+    /// <summary>
+    /// 在当前解释器中安装本端的原生函数表
+    /// </summary>
+    /// <param name="callback">由宿主保持存活的对象转换与方法调用回调</param>
+    /// <param name="side">零为客户端，一为服务端，二为离线双端测试</param>
+    /// <returns>成功返回零，注册失败返回负一</returns>
+    [DllImport("GardenApi", CallingConvention = CallingConvention.Cdecl)]
+    static extern int pvz_bind(GardenValues.HostCall callback, int side);
 
-    /// <summary>仅服务端工作线程可在主线程之外访问战斗接口</summary>
-    [DllImport("GardenNative", CallingConvention=CallingConvention.Cdecl)]
-    static extern int garden_server_thread();
-    internal static bool Server => thread != Environment.CurrentManagedThreadId && garden_server_thread() != 0;
+    /// <summary>
+    /// 当前进程是否为独立服务端
+    /// </summary>
+    internal static bool Server => GardenTransport.Server;
 
-
-    /// <summary>给当前解释器注册 C 函数，函数表需要在解释器存活期间保持固定地址</summary>
+    /// <summary>
+    /// 在导入模组和脚本接口之前注册本端原生模块
+    /// </summary>
     internal static void Bind()
     {
-        thread = Environment.CurrentManagedThreadId;
-        if (table == IntPtr.Zero)
-        {
-            // CPython 保留方法表指针，直到解释器退出，表尾需要全零项
-            int size = Marshal.SizeOf<Method>();
-            table = Marshal.AllocHGlobal(size * 2);
-            methodName = Marshal.StringToHGlobalAnsi("Call");
-            Marshal.StructureToPtr(new Method { name=methodName, function=Marshal.GetFunctionPointerForDelegate(callback), flags=8 }, table, false);
-            Marshal.StructureToPtr(default(Method), table + size, false);
-            AppDomain.CurrentDomain.DomainUnload += (_, __) => {
-                Marshal.FreeHGlobal(table);
-                Marshal.FreeHGlobal(methodName);
-            };
-        }
-        var module = PyImport_AddModule("_unity");
-        if (module == IntPtr.Zero || PyModule_AddFunctions(module,table) != 0)
-            throw new InvalidOperationException("无法注册模组组件接口");
+        int side = Server ? 1 : 0;
+#if GARDEN_FIXTURE
+        if (!GardenTransport.Connected) side = 2;
+#endif
+        if (pvz_bind(GardenValues.Callback, side) != 0)
+            throw new InvalidOperationException("无法注册原生模组接口");
     }
 
-    /// <summary>解析唯一的 JSON 值，保留日期形式的字符串，拒绝尾随内容</summary>
+    /// <summary>
+    /// 解析一个完整的 JSON 值并保留日期形式的字符串
+    /// </summary>
+    /// <param name="text">原始 JSON 文本</param>
+    /// <returns>解析后的值</returns>
     internal static JToken Parse(string text)
     {
-        using (var input = new JsonTextReader(new StringReader(text)) { DateParseHandling=DateParseHandling.None })
+        using (var input = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None })
         {
             var token = JToken.ReadFrom(input);
             if (input.Read()) throw new JsonException("JSON 尾部有额外内容");
@@ -68,25 +51,55 @@ internal static class GardenModApi
         }
     }
 
-    /// <summary>通过 CPython C API 交换 UTF-8 JSON，校验调用线程，异常返回给脚本</summary>
-    [AOT.MonoPInvokeCallback(typeof(Call))]
-    static IntPtr Invoke(IntPtr module, IntPtr arg)
+    /// <summary>
+    /// 读取当前模组对应端的配置，禁止绝对路径、目录回退和符号链接
+    /// </summary>
+    /// <param name="folder">当前模组的根目录</param>
+    /// <param name="path">相对配置目录的文件名，可省略扩展名</param>
+    /// <param name="client">客户端使用资源包，服务端使用行为包</param>
+    /// <returns>配置对象，无效路径或读取失败时返回空对象</returns>
+    static JObject GetModConfigJson(string folder, string path, bool client)
     {
+        if (string.IsNullOrWhiteSpace(path) || path.Contains(":") || path.Contains("\0"))
+            return new JObject();
         try
         {
-            bool worker = thread != Environment.CurrentManagedThreadId;
-            if (worker && !Server) return PyUnicode_FromString("!仅允许引擎线程调用");
-            IntPtr text = PyUnicode_AsUTF8(arg);
-            if (text == IntPtr.Zero) return IntPtr.Zero;
-            var request = (JArray)Parse(Marshal.PtrToStringUTF8(text));
-            string op = (string)request[0];
-            if (worker && (op=="Audio" || op=="Draw" || op=="TextBoard" || op=="GetClipboardContent" ||
-                op=="SetClipboardContent" || op=="GetFps" || op=="GetEngineVersion" ||
-                op=="GetConfigData" || op=="SetConfigData" || op=="BoardFeedback"))
-                return PyUnicode_FromString("!客户端接口只能在 Unity 主线程调用");
-            var result = GardenEntities.ModCall(op, (JArray)request[1]);
-            return PyUnicode_FromString(result?.ToString(Formatting.None) ?? "null");
+            string relative = path.Replace('\\', '/');
+            if (relative.EndsWith("/") || relative.EndsWith(".")) return new JObject();
+            if (!Path.HasExtension(relative)) relative += ".json";
+            if (!relative.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) return new JObject();
+            string current = folder;
+            string prefix = client ? "resource_pack/modconfigs/" : "behavior_pack/modconfigs/";
+            foreach (var part in (prefix + relative).Split('/'))
+            {
+                if (part == "" || part == "." || part == ".." || part.EndsWith(" ") || part.EndsWith("."))
+                    return new JObject();
+                current = Path.Combine(current, part);
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return new JObject();
+            }
+            return Parse(File.ReadAllText(current, new System.Text.UTF8Encoding(false, true))) as JObject ?? new JObject();
         }
-        catch (Exception e) { return PyUnicode_FromString("!" + e.Message); }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+            error is JsonException || error is ArgumentException || error is NotSupportedException)
+        {
+            return new JObject();
+        }
+    }
+
+    /// <summary>
+    /// 根据原生方法表指定的操作和位置参数调用宿主组件
+    /// </summary>
+    /// <param name="op">原生方法表中登记的操作名</param>
+    /// <param name="args">由解释器对象直接转换得到的位置参数</param>
+    /// <returns>组件执行结果，无返回值时为空引用</returns>
+    internal static JToken Invoke(string op, JArray args)
+    {
+        if (Server && (op=="Audio" || op=="Draw" || op=="TextBoard" || op=="GetClipboardContent" ||
+            op=="SetClipboardContent" || op=="GetFps" || op=="GetEngineVersion" ||
+            op=="GetConfigData" || op=="SetConfigData" || op=="BoardFeedback"))
+            throw new InvalidOperationException("客户端接口只能在 Unity 主线程调用");
+        if (op == "GetModConfigJson")
+            return GetModConfigJson((string)args[0], (string)args[1], (bool)args[2]);
+        return GardenEntities.ModCall(op, args);
     }
 }

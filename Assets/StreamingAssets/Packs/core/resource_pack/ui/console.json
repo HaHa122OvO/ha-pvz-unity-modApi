@@ -1,0 +1,477 @@
+{
+  "namespace": "ha",
+  "console": {
+    "type": "screen",
+    "controls": [
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "101023c9"
+        }
+      },
+      {
+        "paper": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            1000,
+            560
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg"
+        }
+      },
+      {
+        "panes": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            312
+          ],
+          "size": [
+            982,
+            353
+          ],
+          "texture": "textures/Almanac_IndexBack.jpg",
+          "uv": [
+            249,
+            221
+          ],
+          "uv_size": [
+            782,
+            281
+          ]
+        }
+      },
+      {
+        "pea": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            150,
+            93
+          ],
+          "size": [
+            102,
+            99
+          ],
+          "texture": "textures/pea0.png"
+        }
+      },
+      {
+        "flower": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            909,
+            89
+          ],
+          "size": [
+            100,
+            100
+          ],
+          "texture": "textures/flower0.png"
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            96
+          ],
+          "size": [
+            380,
+            58
+          ],
+          "color": "ffe48aff",
+          "text": "脚本控制台",
+          "font_size": 27,
+          "outline": true
+        }
+      },
+      {
+        "client": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            347,
+            149
+          ],
+          "size": [
+            145,
+            48
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "客户端",
+          "font_size": 20
+        }
+      },
+      {
+        "server": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            494,
+            149
+          ],
+          "size": [
+            145,
+            48
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "服务端",
+          "font_size": 20
+        }
+      },
+      {
+        "back": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            776,
+            149
+          ],
+          "size": [
+            158,
+            48
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "返回暂停",
+          "font_size": 20
+        }
+      },
+      {
+        "inputTitle": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            170,
+            199
+          ],
+          "size": [
+            192,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "输入代码",
+          "font_size": 21,
+          "outline": true
+        }
+      },
+      {
+        "shortcut": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            412,
+            200
+          ],
+          "size": [
+            175,
+            38
+          ],
+          "color": "ffd47aff",
+          "text": "Ctrl + Enter",
+          "font_size": 16,
+          "outline": true
+        }
+      },
+      {
+        "outputTitle": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            664,
+            199
+          ],
+          "size": [
+            170,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "运行结果",
+          "font_size": 21,
+          "outline": true
+        }
+      },
+      {
+        "status": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            858,
+            199
+          ],
+          "size": [
+            209,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "等待执行",
+          "font_size": 16,
+          "outline": true
+        }
+      },
+      {
+        "source": {
+          "type": "text_edit_box",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            299,
+            335
+          ],
+          "size": [
+            422,
+            235
+          ],
+          "color": "170b0555",
+          "font_size": 19,
+          "multiline": true
+        }
+      },
+      {
+        "result": {
+          "type": "scroll_view",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            774,
+            335
+          ],
+          "size": [
+            402,
+            235
+          ],
+          "color": "18172844",
+          "font_size": 19
+        }
+      },
+      {
+        "sample": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            161,
+            515
+          ],
+          "size": [
+            141,
+            54
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "示例",
+          "font_size": 20
+        }
+      },
+      {
+        "run": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            401,
+            514
+          ],
+          "size": [
+            196,
+            54
+          ],
+          "texture": "textures/SeedChooser_Button.png",
+          "text": "运行代码",
+          "font_size": 20
+        }
+      },
+      {
+        "clear": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            665,
+            515
+          ],
+          "size": [
+            158,
+            54
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "清空输出",
+          "font_size": 20
+        }
+      },
+      {
+        "copy": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            877,
+            515
+          ],
+          "size": [
+            158,
+            54
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "复制输出",
+          "font_size": 20
+        }
+      },
+      {
+        "note": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            558
+          ],
+          "size": [
+            510,
+            38
+          ],
+          "color": "fff3baff",
+          "text": "只运行你理解并信任的代码",
+          "font_size": 16,
+          "outline": true
+        }
+      },
+      {
+        "riskShade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "0a0b16db"
+        }
+      },
+      {
+        "riskStone": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            546,
+            293
+          ],
+          "size": [
+            793,
+            597
+          ],
+          "texture": "textures/dialog.png"
+        }
+      },
+      {
+        "riskTitle": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            186
+          ],
+          "size": [
+            536,
+            38
+          ],
+          "color": "ffdc78ff",
+          "text": "运行 Python 代码有风险",
+          "font_size": 28,
+          "outline": true
+        }
+      },
+      {
+        "riskBody": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            275
+          ],
+          "size": [
+            571,
+            120
+          ],
+          "color": "ffeed2ff",
+          "text": "代码能读写本机文件、修改存档，也可能导致游戏卡死。\n不要粘贴来历不明的代码或向他人泄露个人数据。\n只运行你理解并信任的脚本。",
+          "font_size": 19,
+          "outline": true
+        }
+      },
+      {
+        "riskCancel": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            389,
+            437
+          ],
+          "size": [
+            190,
+            57
+          ],
+          "texture": "textures/button_normal.png",
+          "text": "返回暂停",
+          "font_size": 20
+        }
+      },
+      {
+        "riskAccept": {
+          "type": "button",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            649,
+            436
+          ],
+          "size": [
+            266,
+            54
+          ],
+          "texture": "textures/SeedChooser_Button.png",
+          "text": "我了解风险，继续",
+          "font_size": 20
+        }
+      }
+    ]
+  }
+}

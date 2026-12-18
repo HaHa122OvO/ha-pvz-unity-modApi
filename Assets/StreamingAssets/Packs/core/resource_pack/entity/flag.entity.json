@@ -4,7 +4,8 @@
     "description": {
       "identifier": "core:flag",
       "textures": {
-        "default": "textures/Zombie_body.png"
+        "default": "textures/Zombie_body.png",
+        "portrait": "textures/zombie_cached_1.png#14,21,84,84"
       },
       "animations": {}
     }

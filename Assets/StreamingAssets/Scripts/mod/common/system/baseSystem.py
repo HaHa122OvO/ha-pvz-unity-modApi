@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-"""模组系统与事件监听"""
+"""双端系统公用事件与生命周期"""
 from mod import runtime
-from mod.common.bridge import Call
 
 
 class BaseSystem:
@@ -104,77 +103,3 @@ class BaseSystem:
         :rtype: None
         """
         pass
-
-
-class ServerSystem(BaseSystem):
-    """所有服务端模组系统的基类"""
-
-    side = "Server"
-
-    def NotifyToClient(self, targetId, eventName, eventData):
-        """
-        向指定玩家的客户端发送事件
-        :param targetId: 玩家 ID
-        :type targetId: str
-        :param eventName: 事件名
-        :type eventName: str
-        :param eventData: 可序列化为 JSON 的事件字典
-        :type eventData: dict
-        :return: 无返回值
-        :rtype: None
-        """
-        runtime.engine().SendEvent(self, targetId, eventName, eventData)
-
-    def BroadcastToAllClient(self, eventName, eventData):
-        """
-        将事件发给所有已连接客户端
-        :param eventName: 事件名
-        :type eventName: str
-        :param eventData: 可序列化为 JSON 的事件字典
-        :type eventData: dict
-        :return: 无返回值
-        :rtype: None
-        """
-        runtime.engine().SendEvent(self, None, eventName, eventData)
-
-
-class ClientSystem(BaseSystem):
-    """所有客户端模组系统的基类"""
-
-    side = "Client"
-
-    def CreateClientEntityByTypeStr(self, engineTypeStr, pos, rot=0):
-        """
-        创建仅当前客户端显示的实体，不占格、不参加战斗
-        :param engineTypeStr: 已注册实体标识符
-        :type engineTypeStr: str
-        :param pos: 画布位置 (x, y)
-        :type pos: tuple[float, float]
-        :param rot: 顺时针旋转角度
-        :type rot: float
-        :return: 客户端实体 ID，创建失败返回 None
-        :rtype: str|None
-        """
-        return Call("CreateClientEntityByTypeStr", engineTypeStr, pos, rot)
-
-    def DestroyClientEntity(self, entityId):
-        """
-        销毁客户端实体，传战斗实体 ID 时不执行操作
-        :param entityId: 当前对局的实体实例 ID，支持整数或数字字符串
-        :type entityId: int|str
-        :return: 无返回值，不删除服务端战斗实体
-        :rtype: None
-        """
-        Call("DestroyClientEntity", entityId)
-
-    def NotifyToServer(self, eventName, eventData):
-        """
-        向服务端发送操作，发送者 ID 由引擎填写
-        :param eventName: 事件名
-        :type eventName: str
-        :param eventData: 可序列化为 JSON 的事件字典
-        :type eventData: dict
-        :return: 无返回值
-        :rtype: None
-        """
-        runtime.engine().SendEvent(self, None, eventName, eventData)

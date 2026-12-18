@@ -1,25 +1,28 @@
 # -*- coding: utf-8 -*-
 """客户端模组接口"""
-from mod.common.bridge import Call
+import pvz.clientlevel
+import pvz.engine
 from mod import runtime
-from mod.common.system import ClientSystem
+from .ui.CustomUIScreenProxy import CustomUIScreenProxy
+from .ui.NativeScreenManager import NativeScreenManager
+from mod.client.system.clientSystem import ClientSystem
 from mod.runtime import GetEngineEnum, GetEngineNamespace, GetEngineSystemName, GetLevelId, GetModList
 
 
 def GetLocalPlayerId():
     """
     获取本地玩家标识符
-    :return: 用于接收服务端定向消息的 ID
+    :return: 房主为 local:1，访客为房主分配的 guest:序号
     :rtype: str
     """
-    return runtime.engine().player_id
+    return pvz.engine.GetLocalPlayerId()
 
 
 def GetEngineCompFactory():
     """
     获取客户端组件工厂
     :return: 提供输入、画布、音频、资源与日志组件的工厂
-    :rtype: ClientComponentFactory
+    :rtype: EngineCompFactoryClient
     """
     return runtime.engine().client_factory
 
@@ -71,7 +74,7 @@ def GetModConfigJson(path):
     :return: 配置字典，读取失败或顶层不是对象时返回空字典
     :rtype: dict
     """
-    return runtime.get_json("resource_pack", path)
+    return pvz.clientlevel.GetModConfigJson(path)
 
 
 def GetNativeScreenManagerCls():
@@ -80,7 +83,6 @@ def GetNativeScreenManagerCls():
     :return: 可调用 instance() 的管理器类
     :rtype: type[NativeScreenManager]
     """
-    from .screen import NativeScreenManager
     return NativeScreenManager
 
 
@@ -90,8 +92,8 @@ def GetUIScreenProxyCls():
     :return: 自定义界面代理应继承的类
     :rtype: type[CustomUIScreenProxy]
     """
-    from .screen import CustomUIScreenProxy
     return CustomUIScreenProxy
+
 
 def GetPvZVersion():
     """
@@ -99,7 +101,7 @@ def GetPvZVersion():
     :return: 当前 PvZ 发布版本，例如 1.0
     :rtype: str
     """
-    return Call("GetPvZVersion")
+    return pvz.clientlevel.GetPvZVersion()
 
 
 def GetPlatform():
@@ -108,7 +110,7 @@ def GetPlatform():
     :return: Windows 为 0，iOS 为 1，Android 为 2，其他平台为 -1
     :rtype: int
     """
-    return Call("GetPlatform")
+    return pvz.engine.GetPlatform()
 
 
 def GetEngineActor():
@@ -117,7 +119,8 @@ def GetEngineActor():
     :return: 键为字符串实体 ID，值为包含实体类型标识符 identifier 的字典
     :rtype: dict
     """
-    return Call("GetEngineActor", True)
+    return pvz.clientlevel.GetEngineActor()
+
 
 def GetEngineVersion():
     """
@@ -125,7 +128,7 @@ def GetEngineVersion():
     :return: Unity 引擎版本字符串
     :rtype: str
     """
-    return Call("GetEngineVersion")
+    return pvz.clientlevel.GetEngineVersion()
 
 
 def GetIP():
@@ -134,10 +137,13 @@ def GetIP():
     :return: 本机局域网 IPv4 地址，查询失败返回空字符串
     :rtype: str
     """
-    return Call("GetIP")
+    return pvz.clientlevel.GetIP()
 
 
-# 共享入口可以提前导入，接口只能在本端回调中访问
-import sys as _sys
-from mod.threads import SideModule as _SideModule
-_sys.modules[__name__].__class__ = _SideModule
+def GetPlayerList():
+    """
+    获取本局已加入的房主和访客，客户端名单随战斗快照更新
+    :return: 本端玩家 ID 列表副本，未加入时返回空列表
+    :rtype: list[str]
+    """
+    return pvz.clientlevel.GetPlayerList()

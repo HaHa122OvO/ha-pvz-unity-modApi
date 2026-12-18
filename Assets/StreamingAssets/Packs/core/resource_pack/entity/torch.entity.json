@@ -5,7 +5,8 @@
       "identifier": "core:torch",
       "textures": {
         "default": "textures/torch0.png",
-        "card": "textures/TorchWoodSlot.png"
+        "card": "textures/TorchWoodSlot.png",
+        "portrait": "textures/seed_cached_22.png#14,8,92,92"
       },
       "animations": {
         "idle": "animation.core.torch.idle"

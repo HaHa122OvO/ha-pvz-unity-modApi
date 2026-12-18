@@ -1,0 +1,151 @@
+{
+  "namespace": "ha",
+  "help": {
+    "type": "screen",
+    "$music": "crazydave",
+    "controls": [
+      {
+        "yard": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "texture": "textures/selector_main_background.jpg"
+        }
+      },
+      {
+        "shade": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533.5,
+            300
+          ],
+          "size": [
+            1067,
+            600
+          ],
+          "color": "162036ab"
+        }
+      },
+      {
+        "dialog": {
+          "type": "image",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            547,
+            304
+          ],
+          "size": [
+            635,
+            562
+          ],
+          "texture": "textures/dialog.png"
+        }
+      },
+      {
+        "heading": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            196
+          ],
+          "size": [
+            530,
+            48.0
+          ],
+          "text": "游戏帮助",
+          "font_size": 32,
+          "color": "ffe267ff"
+        }
+      },
+      {
+        "a": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            251
+          ],
+          "size": [
+            530,
+            31.5
+          ],
+          "text": "收集阳光，选择种子后点击草坪种植",
+          "font_size": 21,
+          "color": "fff5ceff"
+        }
+      },
+      {
+        "b": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            296
+          ],
+          "size": [
+            530,
+            31.5
+          ],
+          "text": "用铲子移除植物，守住每一条防线",
+          "font_size": 21,
+          "color": "fff5ceff"
+        }
+      },
+      {
+        "c": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "center",
+          "offset": [
+            533,
+            343
+          ],
+          "size": [
+            530,
+            30.0
+          ],
+          "text": "白天冒险共 10 关，通关可解锁新植物",
+          "font_size": 20,
+          "color": "ffe184ff"
+        }
+      },
+      {
+        "back@ha.button": {
+          "offset": [
+            533,
+            441
+          ],
+          "size": [
+            184,
+            62
+          ],
+          "$caption": "返回",
+          "font_size": 20,
+          "sound_name": "buttonClick",
+          "button_mappings": [
+            {
+              "from_button_id": "button.menu_select",
+              "to_button_id": "ha.back",
+              "mapping_type": "pressed"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

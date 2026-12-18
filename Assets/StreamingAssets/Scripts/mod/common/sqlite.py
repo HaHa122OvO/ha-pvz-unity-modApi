@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """游戏内 sqlite3 接口，连接、语句和事务由 C# 的 sqlite-net 管理"""
+import pvz.storage
 from binascii import a2b_base64, b2a_base64
 from pathlib import Path
 from mod import runtime
-from .bridge import Call
 
 
 def _Namespace():
@@ -70,7 +70,7 @@ class SQLiteConnection:
         :return: 无返回值
         :rtype: None
         """
-        self._id = Call("SQLite", _Namespace(), "Open")
+        self._id = pvz.storage.SQLite(_Namespace(), "Open")
 
     def _Call(self, operation, *args):
         """
@@ -82,7 +82,7 @@ class SQLiteConnection:
         :return: 宿主处理结果
         :rtype: dict|None
         """
-        return Call("SQLite", _Namespace(), operation, self._id, *args)
+        return pvz.storage.SQLite(_Namespace(), operation, self._id, *args)
 
     def execute(self, sql, parameters=()):
         """

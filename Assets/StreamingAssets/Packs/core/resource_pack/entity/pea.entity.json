@@ -5,7 +5,8 @@
       "identifier": "core:pea",
       "textures": {
         "default": "textures/pea0.png",
-        "card": "textures/PeaShooterSlot.png"
+        "card": "textures/PeaShooterSlot.png",
+        "portrait": "textures/seed_cached_0.png#27,34,65,65"
       },
       "animations": {
         "idle": "animation.core.pea.idle",

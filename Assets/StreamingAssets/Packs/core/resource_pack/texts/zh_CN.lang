@@ -31,3 +31,27 @@ level.day.7.tip=寒冰射手能让敌人减速，穿过火炬则变成火球
 level.day.8.tip=铁桶很耐打，大嘴花吞食后需要 12 秒消化
 level.day.9.tip=双发射手每次连射两颗豌豆
 level.day.10.tip=留好爆炸植物，应对最后两波的铁桶和撑杆僵尸
+
+## 僵尸图鉴
+entity.core:walker.name=普通僵尸
+entity.core:walker.description=沿着一行缓慢前进，遇到植物就停下啃食。趁它离家门还远，让豌豆射手先开火。
+entity.core:cone.name=路障僵尸
+entity.core:cone.description=头顶的路障能多挡几发豌豆。用坚果墙拖住它，给后排争取攻击时间。
+entity.core:bucket.name=铁桶僵尸
+entity.core:bucket.description=铁桶提供了厚重的防护。如果它已经靠近防线，可以试试窝瓜或者大嘴花。
+entity.core:flag.name=旗帜僵尸
+entity.core:flag.description=举着旗帜冲在队伍前面。看到它时，留意同一波从其他行靠近的僵尸。
+entity.core:pole.name=撑杆僵尸
+entity.core:pole.description=可以跃过遇到的第一株植物。在主防线前多种一株植物，让它提前用掉撑杆。
+
+## 图鉴补充说明
+entity.core:pea.guide=把它种在靠近房子的一侧，前面留出位置放坚果墙，可以多打几轮豌豆。
+entity.core:flower.guide=开局趁僵尸还在远处，先在后排种上几株。别忘了给最先出现僵尸的那一行留出买种子的阳光。
+entity.core:cherry.guide=等几行僵尸靠到一起，把它种在中间一行，一次就能解围。
+entity.core:nut.guide=把坚果墙放在射手前面。碰到撑杆僵尸时，记得在后方多留一道防线。
+entity.core:mine.guide=刚埋下时还没有杀伤力。提前种在远离僵尸的位置，等它露出脑袋。
+entity.core:snow.guide=优先照顾铁桶僵尸所在的行，让后方射手有更长的攻击时间。
+entity.core:chomper.guide=适合对付落单的铁桶僵尸。消化时用坚果墙保护它。
+entity.core:repeater.guide=需要集中火力时，试试让两颗豌豆都穿过前方的火炬树桩。
+entity.core:squash.guide=等敌人挤在一起再出手，一次能压中好几个目标。
+entity.core:torch.guide=种在同一行射手的前方。寒冰豌豆穿过火焰后也会变成火球。

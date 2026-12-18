@@ -5,7 +5,8 @@
       "identifier": "core:mine",
       "textures": {
         "default": "textures/Cached.png#430,354,46,34",
-        "card": "textures/SeedAtlas.png#2,55,78,50"
+        "card": "textures/SeedAtlas.png#2,55,78,50",
+        "portrait": "textures/seed_cached_4.png#22,28,77,77"
       },
       "animations": {}
     }
