@@ -1,0 +1,25 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:pea",
+      "textures": {
+        "default": "textures/pea0.png",
+        "card": "textures/PeaShooterSlot.png"
+      },
+      "animations": {
+        "idle": "animation.core.pea.idle",
+        "attack": "animation.core.pea.attack",
+        "main": "controller.animation.core.pea"
+      },
+      "scripts": {
+        "animate": [
+          "main"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.core.pea"
+      ]
+    }
+  }
+}

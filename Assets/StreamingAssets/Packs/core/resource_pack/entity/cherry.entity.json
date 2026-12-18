@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:cherry",
+      "textures": {
+        "default": "textures/Cached.png#264,226,65,51",
+        "card": "textures/SeedAtlas.png#164,2,78,50"
+      },
+      "animations": {}
+    }
+  }
+}

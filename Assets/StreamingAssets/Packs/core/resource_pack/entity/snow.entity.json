@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:snow",
+      "textures": {
+        "default": "textures/Cached.png#383,312,44,50",
+        "card": "textures/SeedAtlas.png#83,55,78,50"
+      },
+      "animations": {}
+    }
+  }
+}

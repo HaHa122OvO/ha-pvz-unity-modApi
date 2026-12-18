@@ -1,0 +1,50 @@
+{
+  "format_version": "1.0.0",
+  "animations": {
+    "animation.core.ember.idle": {
+      "loop": true,
+      "fps": 24,
+      "frame_count": 25
+    },
+    "animation.core.flower.idle": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 25
+    },
+    "animation.core.nut.idle": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 17
+    },
+    "animation.core.nut.hurt": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 17
+    },
+    "animation.core.nut.critical": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 17
+    },
+    "animation.core.pea.idle": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 25
+    },
+    "animation.core.pea.attack": {
+      "loop": false,
+      "fps": 50,
+      "frame_count": 25
+    },
+    "animation.core.squash.idle": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 19
+    },
+    "animation.core.torch.idle": {
+      "loop": true,
+      "fps": 17,
+      "frame_count": 21
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:bucket",
+      "kind": "enemy"
+    },
+    "components": {
+      "ha:health": {
+        "value": 530
+      },
+      "ha:walker": {
+        "speed": 11,
+        "dps": 72
+      }
+    }
+  }
+}

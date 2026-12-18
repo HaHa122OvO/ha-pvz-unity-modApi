@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:mine",
+      "textures": {
+        "default": "textures/Cached.png#430,354,46,34",
+        "card": "textures/SeedAtlas.png#2,55,78,50"
+      },
+      "animations": {}
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:ember",
+      "textures": {
+        "default": "textures/flame0.png"
+      },
+      "animations": {
+        "idle": "animation.core.ember.idle"
+      },
+      "scripts": {
+        "animate": [
+          "idle"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.core.ember"
+      ]
+    }
+  }
+}

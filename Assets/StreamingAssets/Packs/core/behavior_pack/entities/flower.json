@@ -1,0 +1,28 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:flower",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 50,
+        "cooldown": 4
+      },
+      "ha:health": {
+        "value": 250
+      },
+      "python:producer": {
+        "priority": 1,
+        "module_path": "scripts.server.producer",
+        "class_name": "Producer",
+        "arg_dict": {
+          "interval": 12,
+          "value": 25
+        },
+        "control_flags": []
+      }
+    }
+  }
+}

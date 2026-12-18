@@ -1,0 +1,34 @@
+{
+  "namespace": "ha",
+  "main": {
+    "type": "screen",
+    "controls": [
+      {"name":"bank","type":"image","offset":[215,40],"size":[415,80],"texture":"MainPanel"},
+      {"name":"sun","type":"label","offset":[44,66],"size":[70,24],"font":19},
+      {"name":"card0","type":"card","offset":[120,40],"size":[52,72]},
+      {"name":"card1","type":"card","offset":[184,40],"size":[52,72]},
+      {"name":"card2","type":"card","offset":[248,40],"size":[52,72]},
+      {"name":"card3","type":"card","offset":[312,40],"size":[52,72]},
+      {"name":"card4","type":"card","offset":[376,40],"size":[52,72]},
+      {"name":"shovel","type":"image","offset":[460,40],"size":[63,65],"texture":"ShovelBank"},
+      {"name":"page","type":"button","offset":[543,36],"size":[85,48],"text":"换页","font":20},
+      {"name":"wave_panel","type":"image","offset":[759,35],"size":[253,55],"texture":"PlantButton_Normal"},
+      {"name":"level","type":"label","offset":[705,23],"size":[130,25],"font":18},
+      {"name":"wave","type":"label","offset":[817,23],"size":[110,25],"font":17},
+      {"name":"progress","type":"progress","offset":[755,45],"size":[210,12],"texture":"ZombieHead"},
+      {"name":"speed","type":"button","offset":[936,36],"size":[80,52],"font":18},
+      {"name":"pause","type":"button","offset":[1018,36],"size":[82,52],"font":18},
+      {"name":"start","type":"button","offset":[966,553],"size":[177,64],"text":"开始防守","font":24,"when":"ready"},
+      {"name":"guide","type":"label","offset":[529,582],"size":[400,28],"text":"先选种子，再点草地种植","font":18,"when":"ready"},
+      {"name":"hint","type":"label","offset":[533,102],"size":[400,40],"font":24},
+      {"name":"mask","type":"panel","offset":[533,300],"size":[1067,600],"when":"dialog"},
+      {"name":"dialog","type":"image","offset":[543,302],"size":[477,427],"texture":"dialog","when":"dialog"},
+      {"name":"title","type":"label","offset":[533,198],"size":[400,55],"font":35,"when":"dialog"},
+      {"name":"summary","type":"label","offset":[533,246],"size":[400,34],"font":19,"when":"dialog"},
+      {"name":"continue","type":"button","offset":[533,304],"size":[220,60],"font":24,"when":"dialog"},
+      {"name":"restart","type":"button","offset":[533,364],"size":[210,49],"text":"重新开始","font":19,"when":"paused"},
+      {"name":"choose","type":"button","offset":[443,423],"size":[173,52],"text":"重新选卡","font":19,"when":"dialog"},
+      {"name":"home","type":"button","offset":[623,423],"size":[173,52],"text":"返回主界面","font":19,"when":"dialog"}
+    ]
+  }
+}

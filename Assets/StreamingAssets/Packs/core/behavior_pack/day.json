@@ -1,0 +1,145 @@
+[
+  {
+    "identifier": "core:day_1",
+    "name": "1-1  初见晨光",
+    "tip": "level.day.1.tip",
+    "sun": 150,
+    "rows": [2],
+    "rewards": {"unlock_plants": ["core:flower"]},
+    "plants": [],
+    "waves": [
+      [[4, 2, "walker"], [11, 2, "walker"]],
+      [[31, 2, "walker"], [38, 2, "walker"], [45, 2, "walker"]]
+    ]
+  },
+  {
+    "identifier": "core:day_2",
+    "name": "1-2  三线布防",
+    "tip": "level.day.2.tip",
+    "sun": 225,
+    "rows": [1, 2, 3],
+    "rewards": {"unlock_plants": ["core:cherry"]},
+    "plants": [],
+    "waves": [
+      [[4, 2, "walker"], [11, 3, "walker"], [18, 1, "walker"]],
+      [[31, 1, "walker"], [38, 3, "walker"], [45, 2, "walker"], [52, 1, "walker"]]
+    ]
+  },
+  {
+    "identifier": "core:day_3",
+    "name": "1-3  路障来袭",
+    "tip": "level.day.3.tip",
+    "sun": 250,
+    "rows": [1, 2, 3],
+    "rewards": {"unlock_plants": ["core:nut"]},
+    "plants": [],
+    "waves": [
+      [[4, 3, "walker"], [11, 1, "walker"], [18, 2, "cone"], [25, 3, "walker"]],
+      [[31, 2, "walker"], [36, 1, "cone"], [41, 3, "walker"], [46, 2, "walker"], [51, 1, "cone"]],
+      [[58, 1, "cone"], [62, 2, "walker"], [66, 3, "walker"], [70, 1, "cone"], [74, 2, "walker"], [78, 3, "walker"]]
+    ]
+  },
+  {
+    "identifier": "core:day_4",
+    "name": "1-4  旗手集结",
+    "tip": "level.day.4.tip",
+    "sun": 250,
+    "rows": [1, 2, 3],
+    "rewards": {"unlock_plants": ["core:mine"]},
+    "plants": [],
+    "waves": [
+      [[4, 1, "walker"], [11, 2, "walker"], [18, 3, "cone"], [25, 1, "walker"]],
+      [[31, 3, "flag"], [36, 2, "cone"], [41, 1, "walker"], [46, 3, "walker"], [51, 2, "cone"]],
+      [[58, 2, "flag"], [62, 3, "walker"], [66, 1, "walker"], [70, 2, "cone"], [74, 3, "walker"], [78, 1, "walker"]]
+    ]
+  },
+  {
+    "identifier": "core:day_5",
+    "name": "1-5  草地下伏兵",
+    "tip": "level.day.5.tip",
+    "sun": 300,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": ["core:squash"]},
+    "plants": [],
+    "waves": [
+      [[4, 4, "walker"], [9, 0, "walker"], [14, 1, "cone"], [19, 2, "walker"], [24, 3, "walker"]],
+      [[31, 1, "flag"], [35, 3, "cone"], [39, 0, "walker"], [43, 2, "walker"], [47, 4, "cone"], [51, 1, "walker"]],
+      [[58, 3, "flag"], [61, 4, "walker"], [64, 0, "walker"], [67, 1, "cone"], [70, 2, "walker"], [73, 3, "walker"], [76, 4, "cone"]]
+    ]
+  },
+  {
+    "identifier": "core:day_6",
+    "name": "1-6  飞跃防线",
+    "tip": "level.day.6.tip",
+    "sun": 300,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": ["core:snow"]},
+    "plants": [],
+    "waves": [
+      [[4, 0, "walker"], [9, 1, "walker"], [14, 2, "cone"], [19, 3, "pole"], [24, 4, "walker"]],
+      [[31, 2, "flag"], [35, 4, "pole"], [39, 1, "walker"], [43, 3, "walker"], [47, 0, "cone"], [51, 2, "walker"]],
+      [[58, 4, "flag"], [61, 0, "walker"], [64, 1, "walker"], [67, 2, "cone"], [70, 3, "pole"], [73, 4, "walker"], [76, 0, "cone"]]
+    ]
+  },
+  {
+    "identifier": "core:day_7",
+    "name": "1-7  寒霜小径",
+    "tip": "level.day.7.tip",
+    "sun": 325,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": ["core:chomper"]},
+    "plants": [],
+    "waves": [
+      [[4, 1, "walker"], [8, 2, "walker"], [12, 3, "cone"], [16, 4, "pole"], [20, 0, "walker"], [24, 1, "cone"]],
+      [[31, 3, "flag"], [34, 0, "pole"], [37, 2, "walker"], [40, 4, "walker"], [43, 1, "cone"], [46, 3, "walker"], [49, 0, "pole"]],
+      [[58, 0, "flag"], [61, 1, "walker"], [64, 2, "walker"], [67, 3, "cone"], [70, 4, "pole"], [73, 0, "walker"], [76, 1, "cone"], [79, 2, "walker"]],
+      [[85, 2, "flag"], [87, 4, "walker"], [89, 1, "pole"], [91, 3, "walker"], [93, 0, "walker"], [95, 2, "cone"], [97, 4, "walker"], [99, 1, "pole"], [101, 3, "cone"]]
+    ]
+  },
+  {
+    "identifier": "core:day_8",
+    "name": "1-8  铁桶列阵",
+    "tip": "level.day.8.tip",
+    "sun": 325,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": ["core:repeater"]},
+    "plants": [],
+    "waves": [
+      [[4, 2, "walker"], [8, 3, "walker"], [12, 4, "cone"], [16, 0, "pole"], [20, 1, "bucket"], [24, 2, "cone"]],
+      [[31, 4, "flag"], [34, 1, "pole"], [37, 3, "walker"], [40, 0, "bucket"], [43, 2, "cone"], [46, 4, "walker"], [49, 1, "pole"]],
+      [[58, 1, "flag"], [61, 2, "walker"], [64, 3, "bucket"], [67, 4, "cone"], [70, 0, "pole"], [73, 1, "walker"], [76, 2, "cone"], [79, 3, "bucket"]],
+      [[85, 3, "flag"], [87, 0, "bucket"], [89, 2, "pole"], [91, 4, "walker"], [93, 1, "walker"], [95, 3, "cone"], [97, 0, "bucket"], [99, 2, "pole"], [101, 4, "cone"]]
+    ]
+  },
+  {
+    "identifier": "core:day_9",
+    "name": "1-9  双重火力",
+    "tip": "level.day.9.tip",
+    "sun": 350,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": ["core:torch"]},
+    "plants": [],
+    "waves": [
+      [[4, 3, "walker"], [7, 4, "walker"], [10, 0, "cone"], [13, 1, "pole"], [16, 2, "bucket"], [19, 3, "cone"], [22, 4, "walker"]],
+      [[31, 0, "flag"], [34, 2, "pole"], [37, 4, "walker"], [40, 1, "bucket"], [43, 3, "cone"], [46, 0, "walker"], [49, 2, "pole"], [52, 4, "cone"]],
+      [[58, 2, "flag"], [60, 3, "walker"], [62, 4, "bucket"], [64, 0, "cone"], [66, 1, "pole"], [68, 2, "walker"], [70, 3, "cone"], [72, 4, "bucket"], [74, 0, "walker"]],
+      [[85, 4, "flag"], [87, 1, "bucket"], [89, 3, "pole"], [91, 0, "walker"], [93, 2, "walker"], [95, 4, "cone"], [97, 1, "bucket"], [99, 3, "pole"], [101, 0, "cone"], [103, 2, "walker"]]
+    ]
+  },
+  {
+    "identifier": "core:day_10",
+    "name": "1-10  守住庭院",
+    "tip": "level.day.10.tip",
+    "sun": 350,
+    "rows": [0, 1, 2, 3, 4],
+    "rewards": {"unlock_plants": []},
+    "plants": [],
+    "waves": [
+      [[4, 4, "walker"], [7, 0, "walker"], [10, 1, "cone"], [13, 2, "pole"], [16, 3, "bucket"], [19, 4, "cone"], [22, 0, "walker"]],
+      [[31, 1, "flag"], [34, 3, "pole"], [37, 0, "walker"], [40, 2, "bucket"], [43, 4, "cone"], [46, 1, "walker"], [49, 3, "pole"], [52, 0, "cone"]],
+      [[58, 3, "flag"], [60, 4, "walker"], [62, 0, "bucket"], [64, 1, "cone"], [66, 2, "pole"], [68, 3, "walker"], [70, 4, "cone"], [72, 0, "bucket"], [74, 1, "walker"]],
+      [[85, 0, "flag"], [87, 2, "bucket"], [89, 4, "pole"], [91, 1, "walker"], [93, 3, "bucket"], [95, 0, "cone"], [97, 2, "bucket"], [99, 4, "bucket"], [101, 1, "cone"], [103, 3, "walker"]],
+      [[112, 2, "flag"], [114, 3, "bucket"], [116, 4, "walker"], [118, 0, "walker"], [120, 1, "bucket"], [122, 2, "bucket"], [124, 3, "walker"], [126, 4, "bucket"], [128, 0, "walker"], [130, 1, "walker"], [132, 2, "bucket"]]
+    ]
+  }
+]

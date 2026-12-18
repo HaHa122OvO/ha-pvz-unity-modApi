@@ -1,0 +1,23 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:repeater",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 200,
+        "cooldown": 6
+      },
+      "ha:health": {
+        "value": 280
+      },
+      "ha:shooter": {
+        "interval": 1.35,
+        "projectile": "core:seed",
+        "burst": 2
+      }
+    }
+  }
+}

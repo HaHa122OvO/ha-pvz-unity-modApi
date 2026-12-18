@@ -1,0 +1,18 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:cone",
+      "kind": "enemy"
+    },
+    "components": {
+      "ha:health": {
+        "value": 330
+      },
+      "ha:walker": {
+        "speed": 13,
+        "dps": 72
+      }
+    }
+  }
+}

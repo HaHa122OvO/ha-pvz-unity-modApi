@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:pole",
+      "kind": "enemy"
+    },
+    "components": {
+      "ha:health": {
+        "value": 275
+      },
+      "ha:walker": {
+        "speed": 29,
+        "dps": 72,
+        "vault": true
+      }
+    }
+  }
+}

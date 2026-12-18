@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:cone",
+      "textures": {
+        "default": "textures/Zombie_body.png",
+        "hat": "textures/Zombie_cone1.png"
+      },
+      "animations": {},
+      "hatPlacement": [
+        2,
+        -33,
+        55,
+        58
+      ]
+    }
+  }
+}

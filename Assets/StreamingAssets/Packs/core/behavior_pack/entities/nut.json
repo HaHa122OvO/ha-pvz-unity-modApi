@@ -1,0 +1,18 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:nut",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 50,
+        "cooldown": 11
+      },
+      "ha:health": {
+        "value": 1700
+      }
+    }
+  }
+}

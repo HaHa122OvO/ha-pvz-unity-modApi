@@ -1,0 +1,98 @@
+{
+  "Zombie_head": [
+    0,
+    0,
+    62,
+    52
+  ],
+  "Zombie_innerarm_hand": [
+    20,
+    88,
+    40,
+    111
+  ],
+  "Zombie_innerarm_lower": [
+    22,
+    70,
+    41,
+    94
+  ],
+  "Zombie_innerarm_upper": [
+    26,
+    51,
+    41,
+    74
+  ],
+  "Zombie_innerleg_lower": [
+    35,
+    102,
+    67,
+    138
+  ],
+  "Zombie_innerleg_upper": [
+    49,
+    86,
+    64,
+    112
+  ],
+  "Zombie_innerleg_foot": [
+    41,
+    124,
+    68,
+    141
+  ],
+  "Zombie_jaw": [
+    12,
+    44,
+    44,
+    59
+  ],
+  "Zombie_outerleg_foot": [
+    46,
+    128,
+    88,
+    149
+  ],
+  "Zombie_outerleg_lower": [
+    67,
+    109,
+    91,
+    139
+  ],
+  "Zombie_outerleg_upper": [
+    61,
+    79,
+    82,
+    118
+  ],
+  "Zombie_body": [
+    30,
+    37,
+    83,
+    99
+  ],
+  "Zombie_tie": [
+    26,
+    56,
+    43,
+    86
+  ],
+  "Zombie_outerarm_hand": [
+    32,
+    92,
+    57,
+    119
+  ],
+  "Zombie_outerarm_lower": [
+    38,
+    70,
+    57,
+    98
+  ],
+  "Zombie_outerarm_upper": [
+    47,
+    41,
+    64,
+    76
+  ]
+}

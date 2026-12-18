@@ -1,0 +1,38 @@
+{
+  "format_version": "1.0.0",
+  "render_controllers": {
+    "controller.render.core.ember": {
+      "textures": {
+        "idle": "textures/flame{frame}.png"
+      }
+    },
+    "controller.render.core.flower": {
+      "textures": {
+        "idle": "textures/flower{frame}.png"
+      }
+    },
+    "controller.render.core.nut": {
+      "textures": {
+        "idle": "textures/nut{frame}.png",
+        "hurt": "textures/crack{frame}.png",
+        "critical": "textures/broken{frame}.png"
+      }
+    },
+    "controller.render.core.pea": {
+      "textures": {
+        "idle": "textures/pea{frame}.png",
+        "attack": "textures/shoot{frame}.png"
+      }
+    },
+    "controller.render.core.squash": {
+      "textures": {
+        "idle": "textures/squash{frame}.png"
+      }
+    },
+    "controller.render.core.torch": {
+      "textures": {
+        "idle": "textures/torch{frame}.png"
+      }
+    }
+  }
+}

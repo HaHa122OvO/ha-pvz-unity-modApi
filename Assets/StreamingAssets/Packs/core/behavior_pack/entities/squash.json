@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:squash",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 50,
+        "cooldown": 12
+      },
+      "ha:health": {
+        "value": 300
+      },
+      "ha:slam": {
+        "range": 92,
+        "damage": 1300
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:pole",
+      "textures": {
+        "default": "textures/Cached.png#535,10,88,94"
+      },
+      "animations": {}
+    }
+  }
+}

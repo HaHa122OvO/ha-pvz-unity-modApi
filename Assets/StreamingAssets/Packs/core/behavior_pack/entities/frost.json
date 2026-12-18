@@ -1,0 +1,16 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:frost",
+      "kind": "projectile"
+    },
+    "components": {
+      "ha:projectile": {
+        "speed": 320,
+        "damage": 35,
+        "slow": 4
+      }
+    }
+  }
+}

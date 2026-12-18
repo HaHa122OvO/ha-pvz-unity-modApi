@@ -1,0 +1,24 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:cherry",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 150,
+        "cooldown": 22
+      },
+      "ha:health": {
+        "value": 280
+      },
+      "ha:blast": {
+        "delay": 0.8,
+        "radius": 122,
+        "rows": 1,
+        "damage": 1800
+      }
+    }
+  }
+}

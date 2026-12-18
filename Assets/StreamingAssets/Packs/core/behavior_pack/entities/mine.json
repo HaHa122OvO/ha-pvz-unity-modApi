@@ -1,0 +1,25 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:mine",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 25,
+        "cooldown": 14
+      },
+      "ha:health": {
+        "value": 280
+      },
+      "ha:blast": {
+        "delay": 9,
+        "radius": 55,
+        "rows": 0,
+        "damage": 1800,
+        "trigger": true
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:bucket",
+      "textures": {
+        "default": "textures/Zombie_body.png",
+        "hat": "textures/Zombie_bucket1.png"
+      },
+      "animations": {},
+      "hatPlacement": [
+        0,
+        -27,
+        62,
+        66
+      ]
+    }
+  }
+}

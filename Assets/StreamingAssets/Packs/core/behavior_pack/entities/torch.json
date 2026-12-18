@@ -1,0 +1,21 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:torch",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 175,
+        "cooldown": 6
+      },
+      "ha:health": {
+        "value": 280
+      },
+      "ha:ignite": {
+        "projectile": "core:ember"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:pea",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 100,
+        "cooldown": 3
+      },
+      "ha:health": {
+        "value": 260
+      },
+      "ha:shooter": {
+        "interval": 1.35,
+        "projectile": "core:seed",
+        "direction": "right"
+      }
+    }
+  }
+}

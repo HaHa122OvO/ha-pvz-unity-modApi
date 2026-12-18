@@ -1,0 +1,33 @@
+## 植物名称和简介
+entity.core:pea.name=豌豆射手
+entity.core:pea.description=发射豌豆，攻击同一行的敌人。
+entity.core:flower.name=向日葵
+entity.core:flower.description=定期生产阳光，点击阳光即可收集。
+entity.core:cherry.name=樱桃炸弹
+entity.core:cherry.description=短暂蓄力后，炸伤周围三行的敌人。
+entity.core:nut.name=坚果墙
+entity.core:nut.description=用厚实的外壳阻挡敌人，保护后排植物。
+entity.core:mine.name=土豆雷
+entity.core:mine.description=埋下 9 秒后准备就绪，敌人靠近时引爆。
+entity.core:squash.name=窝瓜
+entity.core:squash.description=跳起压倒前方的敌人。
+entity.core:snow.name=寒冰射手
+entity.core:snow.description=发射冰豌豆，使被击中的敌人减速。
+entity.core:chomper.name=大嘴花
+entity.core:chomper.description=吞下一名敌人后，需要 12 秒消化。
+entity.core:repeater.name=双发射手
+entity.core:repeater.description=每轮连续发射两颗豌豆。
+entity.core:torch.name=火炬树桩
+entity.core:torch.description=把穿过火焰的豌豆变成火球。
+
+## 选卡提示
+level.day.1.tip=选豌豆射手，先在草坪左侧布防
+level.day.2.tip=向日葵会持续生产阳光，点击阳光收集
+level.day.3.tip=樱桃炸弹会炸伤相邻三行的敌人
+level.day.4.tip=用坚果墙争取时间，留意速度更快的旗手
+level.day.5.tip=土豆雷需要 9 秒准备，提前埋在敌人的路线上
+level.day.6.tip=撑杆僵尸能跳过第一株植物，试试前后两道防线
+level.day.7.tip=寒冰射手能让敌人减速，穿过火炬则变成火球
+level.day.8.tip=铁桶很耐打，大嘴花吞食后需要 12 秒消化
+level.day.9.tip=双发射手每次连射两颗豌豆
+level.day.10.tip=留好爆炸植物，应对最后两波的铁桶和撑杆僵尸

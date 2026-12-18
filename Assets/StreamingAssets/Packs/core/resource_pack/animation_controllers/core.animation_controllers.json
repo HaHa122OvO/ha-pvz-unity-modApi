@@ -1,0 +1,74 @@
+{
+  "format_version": "1.0.0",
+  "animation_controllers": {
+    "controller.animation.core.nut": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "transitions": [
+            {
+              "critical": "query.health_ratio < 0.33"
+            },
+            {
+              "hurt": "query.health_ratio < 0.66"
+            }
+          ]
+        },
+        "hurt": {
+          "animations": [
+            "hurt"
+          ],
+          "transitions": [
+            {
+              "critical": "query.health_ratio < 0.33"
+            },
+            {
+              "idle": "query.health_ratio >= 0.66"
+            }
+          ]
+        },
+        "critical": {
+          "animations": [
+            "critical"
+          ],
+          "transitions": [
+            {
+              "idle": "query.health_ratio >= 0.66"
+            },
+            {
+              "hurt": "query.health_ratio >= 0.33"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.core.pea": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "transitions": [
+            {
+              "attack": "query.is_attacking"
+            }
+          ]
+        },
+        "attack": {
+          "animations": [
+            "attack"
+          ],
+          "transitions": [
+            {
+              "idle": "query.all_animations_finished"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

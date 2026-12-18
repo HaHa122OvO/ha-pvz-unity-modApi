@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:chomper",
+      "textures": {
+        "default": "textures/Cached.png#124,262,49,52",
+        "card": "textures/SeedAtlas.png#164,55,78,50"
+      },
+      "animations": {}
+    }
+  }
+}

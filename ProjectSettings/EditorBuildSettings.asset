@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/GardenMenu.unity
+    guid: 2b85861519114cb39b9543bb185ed81a
+  - enabled: 1
+    path: Assets/Scenes/MorningGarden.unity
+    guid: 67d6428a53d7f7d4796e0d7c6f9b1abb
+  m_configObjects: {}

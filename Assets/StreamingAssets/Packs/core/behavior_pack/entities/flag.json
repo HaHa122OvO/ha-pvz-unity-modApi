@@ -1,0 +1,18 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:flag",
+      "kind": "enemy"
+    },
+    "components": {
+      "ha:health": {
+        "value": 190
+      },
+      "ha:walker": {
+        "speed": 19,
+        "dps": 72
+      }
+    }
+  }
+}

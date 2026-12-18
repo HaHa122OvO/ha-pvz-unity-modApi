@@ -1,0 +1,26 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:nut",
+      "textures": {
+        "default": "textures/nut0.png",
+        "card": "textures/WallNutSlot.png"
+      },
+      "animations": {
+        "idle": "animation.core.nut.idle",
+        "hurt": "animation.core.nut.hurt",
+        "critical": "animation.core.nut.critical",
+        "main": "controller.animation.core.nut"
+      },
+      "scripts": {
+        "animate": [
+          "main"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.core.nut"
+      ]
+    }
+  }
+}

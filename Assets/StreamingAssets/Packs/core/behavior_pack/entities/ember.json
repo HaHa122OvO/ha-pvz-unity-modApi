@@ -1,0 +1,15 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:ember",
+      "kind": "projectile"
+    },
+    "components": {
+      "ha:projectile": {
+        "speed": 360,
+        "damage": 80
+      }
+    }
+  }
+}

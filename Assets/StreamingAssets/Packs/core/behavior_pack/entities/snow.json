@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0.0",
+  "garden:entity": {
+    "description": {
+      "identifier": "core:snow",
+      "kind": "plant"
+    },
+    "components": {
+      "ha:plant": {
+        "cost": 175,
+        "cooldown": 5
+      },
+      "ha:health": {
+        "value": 280
+      },
+      "ha:shooter": {
+        "interval": 1.35,
+        "projectile": "core:frost"
+      }
+    }
+  }
+}

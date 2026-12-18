@@ -1,0 +1,23 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:flower",
+      "textures": {
+        "default": "textures/flower0.png",
+        "card": "textures/SunFlowerSlot.png"
+      },
+      "animations": {
+        "idle": "animation.core.flower.idle"
+      },
+      "scripts": {
+        "animate": [
+          "idle"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.core.flower"
+      ]
+    }
+  }
+}

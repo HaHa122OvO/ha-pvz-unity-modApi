@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0.0",
+  "garden:client_entity": {
+    "description": {
+      "identifier": "core:repeater",
+      "textures": {
+        "default": "textures/Cached.png#971,337,46,53",
+        "card": "textures/SeedAtlas.png#245,55,78,50"
+      },
+      "animations": {}
+    }
+  }
+}

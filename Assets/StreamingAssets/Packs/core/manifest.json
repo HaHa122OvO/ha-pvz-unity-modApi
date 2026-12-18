@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "namespace": "core",
+  "starting_plants": ["core:pea"],
+  "cards": [
+    "core:flower",
+    "core:pea",
+    "core:nut",
+    "core:squash",
+    "core:torch",
+    "core:cherry",
+    "core:mine",
+    "core:snow",
+    "core:chomper",
+    "core:repeater"
+  ]
+}
